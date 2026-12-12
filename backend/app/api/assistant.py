@@ -1,4 +1,6 @@
 from threading import Lock
+from collections import deque
+import time
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
@@ -20,12 +22,24 @@ router = APIRouter(prefix="/api/assistant", tags=["assistant"])
 # used to pay for both. The second call is told to wait instead of starting a copy.
 _GENERATION_BUSY: set[int] = set()
 _GENERATION_LOCK = Lock()
+_GENERATION_ATTEMPTS = {}
+_GENERATION_DAILY_LIMIT = 20
 
 
 def _claim_generation(profile_id: int) -> bool:
     with _GENERATION_LOCK:
         if profile_id in _GENERATION_BUSY:
             return False
+        now = time.monotonic()
+        for owner, attempts in list(_GENERATION_ATTEMPTS.items()):
+            while attempts and attempts[0] <= now - 86400:
+                attempts.popleft()
+            if not attempts:
+                del _GENERATION_ATTEMPTS[owner]
+        attempts = _GENERATION_ATTEMPTS.setdefault(profile_id, deque())
+        if len(attempts) >= _GENERATION_DAILY_LIMIT:
+            return False
+        attempts.append(now)
         _GENERATION_BUSY.add(profile_id)
         return True
 
