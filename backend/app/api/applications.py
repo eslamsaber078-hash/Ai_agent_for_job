@@ -109,6 +109,16 @@ def prepare_application(data: PrepareIn, db: Session = Depends(get_db),
     only he can submit it. What he should get is the CV aimed at that ad, the letter,
     the email text, and the real address or link to apply with.
     """
+    from .assistant import _claim_generation, _release_generation
+    if not _claim_generation(profile.id):
+        raise HTTPException(status_code=409, detail="A generation is already running.")
+    try:
+        return _prepare_application(data, db, profile)
+    finally:
+        _release_generation(profile.id)
+
+
+def _prepare_application(data, db, profile):
     job = get_job_or_404(db, data.job_id, profile.id)
     app = db.query(Application).filter(Application.job_id == job.id).first()
     if app is None:
