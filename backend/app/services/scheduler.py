@@ -68,7 +68,11 @@ def run_search_now(db, trigger: str = "manual", sources: list[str] | None = None
                 log_lines.append(_threshold_line(db, pref, profile_id=profile_id))
             else:
                 log_lines.append("Scheduled search is disabled. Enable it in Automation Settings.")
-            run.status = "success"
+            if any(line.startswith("IMPORT_FAILED:") for line in log_lines):
+                run.status = "failed"
+                run.error = "No job source completed successfully. Please retry."
+            else:
+                run.status = "success"
         except Exception as exc:  # noqa: BLE001
             db.rollback()
             if str(exc) == EMPTY_SEARCH_ERROR:

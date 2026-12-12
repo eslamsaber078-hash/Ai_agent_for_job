@@ -9,6 +9,7 @@ carries an expiry timestamp in the past, and it flags stored jobs that have aged
 out so they leave the default lists.
 """
 from __future__ import annotations
+from sqlalchemy.orm import load_only
 
 import contextvars
 import logging
@@ -2033,7 +2034,7 @@ def ingest_jobs(db, provider_jobs: Iterable[ProviderJob], profile_id: int = 1) -
     new = updated = 0
     seen_in_batch: set[tuple] = set()
     now = datetime.now(timezone.utc)
-    known = {(j.source, j.external_id): j for j in db.query(Job).filter(Job.profile_id == profile_id).all()}
+    known = {(j.source, j.external_id): j for j in db.query(Job).options(load_only(Job.source, Job.external_id, Job.title, Job.company, Job.url, Job.posted_date, Job.expiry_date)).filter(Job.profile_id == profile_id).all()}
     identity_by_title: dict[str, list[tuple]] = {}
     for j in known.values():
         identity_by_title.setdefault((j.title or "").lower(), []).append(
@@ -2240,6 +2241,7 @@ def run_discovery(db, titles: list[str], skills: list[str], locations: list[str]
             + ". The search uses the corrected term; the text you saved is unchanged."
         )
     total_new = 0
+    successful_sources = 0
     now = datetime.now(timezone.utc)
     answers = _fetch_providers(providers, search_titles, skills, locations, remote_only, fresh)
     for done, (provider, (found, failure, page_errors)) in enumerate(zip(providers, answers), start=1):
@@ -2272,11 +2274,13 @@ def run_discovery(db, titles: list[str], skills: list[str], locations: list[str]
                     line += f", {len(dead)} skipped as no longer live"
                 if dated:
                     line += f" ({dated} of them dated so they age out of your lists)"
+            if fetched or not page_errors:
+                successful_sources += 1
             log_lines.append(line)
         except Exception as exc:  # noqa: BLE001
             db.rollback()  # a failed provider must not poison the shared session
             log.exception("Provider %s failed", provider.name)
-            line = f"{provider.label}: ERROR - {type(exc).__name__}: {exc}"
+            line = f"{provider.label}: ERROR - source could not be processed"
             log_lines.append(line)
         if on_progress is not None:
             on_progress(done, len(providers), provider.name, provider.label, line)
@@ -2287,4 +2291,8 @@ def run_discovery(db, titles: list[str], skills: list[str], locations: list[str]
             f"Freshness check: {hidden} older job posting{'' if hidden == 1 else 's'} hidden because they are past "
             f"{max_age_days} days or expired at the source."
         )
+    if not successful_sources:
+        log_lines.append('IMPORT_FAILED: No job source completed successfully.')
+    elif successful_sources < len(providers):
+        log_lines.append('IMPORT_PARTIAL: Some job sources could not be read.')
     return total_new, log_lines

@@ -1029,6 +1029,7 @@ def test_a_site_that_could_not_be_read_says_so(client, monkeypatch):
         db.close()
     assert any("Silent feed: could not be read" in line and "ConnectionError" in line for line in lines)
     assert not any(line.startswith("Silent feed: fetched 0") for line in lines)
+    assert any(line.startswith("IMPORT_FAILED:") for line in lines)
 
 
 def test_a_site_that_only_partly_answered_reports_the_pages_it_lost(client, monkeypatch):
