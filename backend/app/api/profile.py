@@ -153,6 +153,7 @@ def replace_projects(items: list[dict], db: Session = Depends(get_db), profile: 
 @router.post("/resume", response_model=ProfileOut)
 async def upload_resume(file: UploadFile = File(...), db: Session = Depends(get_db), profile: UserProfile = Depends(get_current_profile)):
     import os
+    from starlette.concurrency import run_in_threadpool
 
     ext = os.path.splitext(file.filename or "")[1].lower()
     if ext not in ALLOWED_RESUME_TYPES:
@@ -166,10 +167,10 @@ async def upload_resume(file: UploadFile = File(...), db: Session = Depends(get_
     if ext in (".txt", ".md"):
         profile.resume_text = content.decode("utf-8", errors="replace")[:50000]
     elif ext == ".pdf":
-        profile.resume_text = _extract_pdf_text(content)
+        profile.resume_text = await run_in_threadpool(_extract_pdf_text, content)
     elif ext == ".docx":
         try:
-            profile.resume_text = _extract_docx_text(content)
+            profile.resume_text = await run_in_threadpool(_extract_docx_text, content)
         except ValueError:
             raise HTTPException(status_code=422,
                                 detail="This file is in the old .doc format. Open it in Word, "
@@ -178,6 +179,8 @@ async def upload_resume(file: UploadFile = File(...), db: Session = Depends(get_
         raise HTTPException(status_code=422,
                             detail="The old .doc format cannot be read safely. Open the file in "
                                    "Word, choose Save As → .docx (or PDF), then upload again.")
+    if not (profile.resume_text or "").strip():
+        raise HTTPException(status_code=422, detail="Resume is unreadable or exceeds processing limits.")
     profile.resume_filename = file.filename[:300]
     db.commit()
     db.refresh(profile)
