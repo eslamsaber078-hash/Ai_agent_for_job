@@ -3,6 +3,8 @@ progress to the browser as it happens — the percentage the user sees is the ac
 number of sites finished, not an estimate."""
 
 import json
+import logging
+from fastapi import HTTPException
 import threading
 import time
 from collections import deque
@@ -10,6 +12,10 @@ from collections import deque
 from fastapi.responses import StreamingResponse
 
 from ..database import SessionLocal
+
+
+log = logging.getLogger(__name__)
+_slots = threading.BoundedSemaphore(4)
 
 
 def _sse_payload(obj: dict) -> str:
@@ -27,6 +33,8 @@ def stream_run(sites: list[str], runner) -> StreamingResponse:
     from under a running `db.commit()` and lose the sites already fetched. Shutting the
     browser now stops the pictures, not the import.
     """
+    if not _slots.acquire(blocking=False):
+        raise HTTPException(status_code=503, detail='Server is busy, retry shortly')
     queue: deque = deque()
     final: dict = {}
 
@@ -37,22 +45,32 @@ def stream_run(sites: list[str], runner) -> StreamingResponse:
         })
 
     def worker():
-        session = SessionLocal()
+        session = None
         try:
+            session = SessionLocal()
             final.update(runner(session, sites, on_progress))
         except Exception as exc:  # noqa: BLE001 - surface it as a stream event
             # RuntimeError is the "already importing" guard: that text is meant for
             # the user, so it is shown as written instead of leaking the class name.
-            message = str(exc) if isinstance(exc, RuntimeError) else f"{type(exc).__name__}: {exc}"
+            log.warning("Stream failed: %s", type(exc).__name__)
+            message = "The operation failed. Please try again."
             final.update({"type": "error", "message": message})
         finally:
-            session.close()
-        queue.append(None)  # sentinel: the run is over, whatever happened
+            try:
+                if session is not None:
+                    session.close()
+            finally:
+                _slots.release()
+                queue.append(None)  # sentinel: the run is over, whatever happened
 
     threading.Thread(target=worker, daemon=True).start()
 
     def gen():
+        last_heartbeat = time.monotonic()
         while True:
+            if time.monotonic() - last_heartbeat >= 10:
+                yield ': heartbeat\n\n'
+                last_heartbeat = time.monotonic()
             while queue:
                 item = queue.popleft()
                 if item is None:
