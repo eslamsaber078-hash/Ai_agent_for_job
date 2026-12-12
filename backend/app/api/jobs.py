@@ -47,7 +47,35 @@ def list_jobs(
     db: Session = Depends(get_db),
     profile: UserProfile = Depends(get_current_profile),
 ):
-    query = db.query(Job).filter(Job.profile_id == profile.id)
+    return _list_jobs(db, profile.id, q, skill, location, level, emp_type, source, remote, include_stale, sort, page, page_size)
+
+@router.post("/jobs/list/stream")
+def list_jobs_stream(
+    q: str = "",
+    skill: str = "",
+    location: str = "",
+    level: str = "",
+    emp_type: str = "",
+    source: str = "",
+    remote: bool | None = None,
+    include_stale: bool = Query(False, description="Also list postings the sources no longer advertise"),
+    sort: str = Query("date", pattern="^(date|title|company|salary)$"),
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    db: Session = Depends(get_db),
+    profile: UserProfile = Depends(get_current_profile),
+):
+    owner = profile.id
+    def runner(session, sites, on_progress):
+        def progress(done, total, label):
+            on_progress(done, total, "jobs", label, "")
+        result = _list_jobs(session, owner, q, skill, location, level, emp_type, source, remote, include_stale, sort, page, page_size, progress=progress)
+        return {"type": "done", "result": result.model_dump(mode="json")}
+    return stream_run([], runner)
+
+
+def _list_jobs(db, profile_id, q, skill, location, level, emp_type, source, remote, include_stale, sort, page, page_size, progress=lambda *args: None):
+    query = db.query(Job).filter(Job.profile_id == profile_id)
     if not include_stale:
         query = query.filter(Job.is_active.is_(True))
     if q:
@@ -66,18 +94,24 @@ def list_jobs(
     if remote is not None:
         query = query.filter(Job.remote.is_(remote))
 
+    progress(1, 4, 'Filters prepared')
     # The plain list — newest first, no description hunting — is what he loads on every
     # keystroke and every page turn, so the database orders and slices it. Reading all
     # 3.7k rows meant carrying 13 MB of descriptions through Python for the 20 he sees.
     order = _SQL_SORTS.get(sort) if not skill.strip() else None
     if order is not None:
         total = query.count()
+        progress(2, 4, 'Matching records counted')
         page_jobs = query.order_by(*order).offset((page - 1) * page_size).limit(page_size).all()
-        return JobPage(items=[with_snippet(o) for o in jobs_to_out(db, page_jobs)], total=total,
+        progress(3, 4, 'Page records loaded')
+        result = JobPage(items=[with_snippet(o) for o in jobs_to_out(db, page_jobs)], total=total,
                        page=page, page_size=page_size,
                        pages=max(1, (total + page_size - 1) // page_size))
+        progress(4, 4, 'Results prepared')
+        return result
 
     jobs = query.all()
+    progress(2, 4, 'Records loaded')
     if skill.strip():
         # Whole-word match: filtering "Java" must not pull in every JavaScript ad.
         needle = skill.strip()
@@ -121,8 +155,11 @@ def list_jobs(
     total = len(jobs)
     pages = max(1, (total + page_size - 1) // page_size)
     page_jobs = jobs[(page - 1) * page_size: (page - 1) * page_size + page_size]
-    return JobPage(items=[with_snippet(o) for o in jobs_to_out(db, page_jobs)], total=total,
+    progress(3, 4, 'Page records selected')
+    result = JobPage(items=[with_snippet(o) for o in jobs_to_out(db, page_jobs)], total=total,
                    page=page, page_size=page_size, pages=pages)
+    progress(4, 4, 'Results prepared')
+    return result
 
 
 @router.get("/jobs/filters")

@@ -76,6 +76,7 @@ export function FindJobsPage() {
   const [importLog, setImportLog] = useState<string[]>([]);
   const [showStale, setShowStale] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadProgress, setLoadProgress] = useState<number | undefined>(undefined);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<Job | null>(null);
@@ -100,11 +101,16 @@ export function FindJobsPage() {
   const load = useCallback(async () => {
     const my = ++reqId.current;
     setLoading(true);
+    setLoadProgress(undefined);
     setError(null);
     try {
-      const result = await api.get<JobPage>(
-        `/api/jobs${qs({ q, skill, location, level, emp_type: empType, source, remote: remote === "" ? undefined : remote === "true", include_stale: showStale || undefined, sort, page: 1, page_size: pageSize })}`
-      );
+      const event = await api.postStream(`/api/jobs/list/stream${qs({ q, skill, location, level, emp_type: empType, source, remote: remote === "" ? undefined : remote === "true", include_stale: showStale || undefined, sort, page: 1, page_size: pageSize })}`, undefined, (ev) => {
+        if (my === reqId.current && ev.total && typeof ev.done === "number") {
+          setLoadProgress(Math.round(ev.done / ev.total * 100));
+        }
+      }, false);
+      if (!event.result) throw new Error("Missing job results");
+      const result = event.result as JobPage;
       if (my === reqId.current) {
         setItems(result.items);
         setTotal(result.total);
@@ -579,7 +585,7 @@ export function FindJobsPage() {
         </CardContent>
       </Card>
 
-      {loading && items.length > 0 && <div role="status" className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />{t("Loading")}</div>}
+      {loading && items.length > 0 && <div role="status" className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />{t("Loading")}{loadProgress !== undefined && ` · ${loadProgress}%`}</div>}
       {error && items.length > 0 && (
         <p className="rounded-xl border border-red-500/25 bg-red-500/[0.05] p-3 text-sm text-red-700 dark:text-red-400">
           {t("{error} — showing the last results that loaded.", { error })}{" "}
@@ -588,7 +594,7 @@ export function FindJobsPage() {
       )}
 
       {loading && items.length === 0 ? (
-        <div aria-busy="true"><CircularLoading label={t("Loading")} /><div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div aria-busy="true"><CircularLoading label={t("Loading")} progress={loadProgress} /><div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => <JobCardSkeleton key={i} />)}
         </div></div>
       ) : error && items.length === 0 ? (
