@@ -22,7 +22,7 @@ import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
+import { CircularLoading, Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/error-state";
 import { Textarea } from "@/components/ui/textarea";
 import { PageHeader } from "@/components/layout/page-header";
@@ -397,7 +397,8 @@ export function ProfilePage() {
           ? <ErrorState message={error} onRetry={load} />
           : (
             <>
-              <Skeleton className="h-10 w-64" />
+              <CircularLoading label={t("Loading")} />
+        <Skeleton className="h-10 w-64" />
               <Skeleton className="h-96 rounded-2xl" />
               <Skeleton className="h-64 rounded-2xl" />
             </>
