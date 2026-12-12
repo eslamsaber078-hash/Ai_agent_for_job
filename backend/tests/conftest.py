@@ -51,6 +51,9 @@ def reset_db():
     # The ranking memo outlives a request by design; a fresh database in the next test
     # must not be answered with the previous test's rankings.
     cache.clear()
+    from app.api import assistant as assistant_api
+    with assistant_api._GENERATION_LOCK:
+        assistant_api._GENERATION_ATTEMPTS.clear()
     db = SessionLocal()
     try:
         ensure_sources(db)
