@@ -9,6 +9,7 @@ carries an expiry timestamp in the past, and it flags stored jobs that have aged
 out so they leave the default lists.
 """
 from __future__ import annotations
+from sqlalchemy.orm import load_only
 
 import contextvars
 import logging
@@ -2033,7 +2034,7 @@ def ingest_jobs(db, provider_jobs: Iterable[ProviderJob], profile_id: int = 1) -
     new = updated = 0
     seen_in_batch: set[tuple] = set()
     now = datetime.now(timezone.utc)
-    known = {(j.source, j.external_id): j for j in db.query(Job).filter(Job.profile_id == profile_id).all()}
+    known = {(j.source, j.external_id): j for j in db.query(Job).options(load_only(Job.source, Job.external_id, Job.title, Job.company, Job.url, Job.posted_date, Job.expiry_date)).filter(Job.profile_id == profile_id).all()}
     identity_by_title: dict[str, list[tuple]] = {}
     for j in known.values():
         identity_by_title.setdefault((j.title or "").lower(), []).append(
