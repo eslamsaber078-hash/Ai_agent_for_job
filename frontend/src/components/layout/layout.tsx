@@ -23,12 +23,12 @@ export function Layout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { pathname } = useLocation();
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-screen lg:m-3 lg:min-h-[calc(100vh-1.5rem)] lg:rounded-[20px] lg:border lg:bg-card lg:shadow-lift">
       <TopProgress />
       <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar onMenu={() => setSidebarOpen(true)} />
-        <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
           <Suspense fallback={<PageGap />}>
             <ErrorBoundary key={pathname}>
               <Outlet />
