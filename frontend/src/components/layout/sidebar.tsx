@@ -24,7 +24,7 @@ const GROUPS = [
     items: [
       { to: "/", label: "Dashboard", icon: LayoutDashboard },
       { to: "/jobs", label: "Find Jobs", icon: Search },
-      { to: "/matches", label: "AI Matches", icon: Radar },
+      { to: "/matches", label: "Matches", icon: Radar },
       { to: "/saved", label: "Saved Jobs", icon: Bookmark },
     ],
   },
@@ -32,7 +32,7 @@ const GROUPS = [
     label: "Apply",
     items: [
       { to: "/applications", label: "Applications Desk", icon: ListChecks },
-      { to: "/assistant", label: "AI Assistant", icon: MessageSquare },
+      { to: "/assistant", label: "Assistant", icon: MessageSquare },
     ],
   },
   {
