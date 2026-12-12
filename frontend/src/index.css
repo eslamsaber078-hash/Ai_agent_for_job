@@ -302,3 +302,12 @@
 .dark .shadow-pop { box-shadow: inset 0 1px 0 rgb(255 255 255 / .07), 0 24px 48px rgb(0 0 0 / .45); }
 .stagger > * { animation: none; }
 .hover-lift:hover { transform: translateY(-1px); }
+
+/* Approved job browser palette */
+@layer base {
+ :root { --background: 225 14% 92%; --card: 0 0% 100%; --secondary: 225 12% 97%; --muted: 225 15% 96%; --foreground: 224 15% 15%; --muted-foreground: 220 10% 40%; --border: 220 15% 86%; --primary: 17 54% 42%; }
+ .dark { --background: 225 8% 10%; --card: 225 8% 14%; --popover: 225 8% 19%; --secondary: 225 8% 14%; --muted: 225 9% 17%; --foreground: 225 12% 96%; --card-foreground: 225 12% 96%; --muted-foreground: 225 10% 75%; --border: 225 9% 30%; --input: 225 9% 33%; --accent: 225 9% 22%; --accent-foreground: 20 65% 76%; }
+}
+.job-tile { background: #fff; border-color: #dadde4; box-shadow: 0 2px 4px #0000000d, 0 9px 20px #00000012; }
+.dark .job-tile { background: #30333a; border-color: #454952; box-shadow: inset 0 1px 0 #ffffff0c, 0 2px 4px #0003, 0 9px 20px #0004; }
+.job-tile:hover { border-color: #ac5a36; }
