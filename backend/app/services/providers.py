@@ -2285,12 +2285,14 @@ def run_discovery(db, titles: list[str], skills: list[str], locations: list[str]
         if on_progress is not None:
             on_progress(done, len(providers), provider.name, provider.label, line)
     set_fetch_policy(FETCH_CACHE_TTL_SECONDS, False)
-    if not successful_sources:
-        raise RuntimeError('No job source completed successfully. Please retry.')
     hidden = hide_stale_jobs(db, max_age_days, profile_id=profile_id)
     if hidden:
         log_lines.append(
             f"Freshness check: {hidden} older job posting{'' if hidden == 1 else 's'} hidden because they are past "
             f"{max_age_days} days or expired at the source."
         )
+    if not successful_sources:
+        log_lines.append('IMPORT_FAILED: No job source completed successfully.')
+    elif successful_sources < len(providers):
+        log_lines.append('IMPORT_PARTIAL: Some job sources could not be read.')
     return total_new, log_lines
