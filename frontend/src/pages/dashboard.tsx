@@ -140,7 +140,7 @@ export function DashboardPage() {
             <Search className="h-4 w-4" /> {t("Find jobs")}
           </Link>
           <Link to="/matches" className={buttonClassName({ variant: "outline" })}>
-            <Radar className="h-4 w-4" /> {t("AI matches")}
+            <Radar className="h-4 w-4" /> {t("Matches")}
           </Link>
         </div>
       </div>
