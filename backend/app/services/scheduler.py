@@ -126,6 +126,8 @@ def _threshold_line(db, pref, profile_id: int = 1) -> str:
     profile = db.get(UserProfile, profile_id)
     if profile is None:
         return "Minimum match score not evaluated: no profile yet."
+    if pref.min_match_score <= 0:
+        return "No minimum match score configured; job count is not a relevance measure."
     hits = 0
     for job in db.query(Job).filter(Job.profile_id == profile_id, Job.is_active.is_(True)).all():
         match = compute_match(job, profile, use_ai=False, detail=False)

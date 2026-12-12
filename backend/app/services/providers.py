@@ -93,7 +93,8 @@ _fetch_errors: contextvars.ContextVar[tuple[str, ...]] = contextvars.ContextVar(
 
 def _record_fetch_error(site: str, exc: Exception) -> None:
     """Remember that this fetch could not read a page, so the run log can say so."""
-    _fetch_errors.set((*_fetch_errors.get(), f"{site} ({type(exc).__name__})"))
+    status = f" HTTP {exc.response.status_code}" if isinstance(exc, httpx.HTTPStatusError) else ""
+    _fetch_errors.set((*_fetch_errors.get(), f"{site} ({type(exc).__name__}{status})"))
 
 
 def set_fetch_policy(ttl: int, fresh: bool) -> None:
@@ -1963,6 +1964,11 @@ def search_plan(db, pref=None, profile_id: int = 1) -> dict:
             "corrections": [{"typed": c.typed, "corrected": c.corrected} for c in corrections]}
 
 
+def source_key_ready(name: str) -> bool:
+    keys = {'jsearch': ('RAPIDAPI_KEY',), 'adzuna': ('ADZUNA_APP_ID', 'ADZUNA_APP_KEY'), 'jooble': ('JOOBLE_API_KEY',)}
+    return all(bool(str(getattr(config, key, '') or '').strip()) for key in keys.get(name, ()))
+
+
 def get_enabled_providers(db, requested_sources: Iterable[str] | None = None) -> list[BaseProvider]:
     sources = db.query(JobSource).filter(JobSource.enabled.is_(True)).all()
     by_name = {s.name: s for s in sources}
@@ -2180,6 +2186,8 @@ def _fetch_providers(providers: list[BaseProvider], titles: list[str], skills: l
     def call(provider: BaseProvider):
         _fetch_errors.set(())
         set_fetch_policy(provider.fetch_ttl, fresh and not provider.keep_cache_window)
+        if not source_key_ready(provider.name):
+            return [], None, ('API key required; source skipped',)
         try:
             return provider.fetch(titles, skills, locations, remote_only), None, _fetch_errors.get()
         except Exception as exc:  # noqa: BLE001 - reported per site, never fatal
@@ -2242,6 +2250,13 @@ def run_discovery(db, titles: list[str], skills: list[str], locations: list[str]
         )
     total_new = 0
     successful_sources = 0
+    partial_sources = 0
+    skipped_sources = 0
+    failed_sources = 0
+    fetched_total = 0
+    unrelated_total = 0
+    expired_total = 0
+    updated_total = 0
     now = datetime.now(timezone.utc)
     answers = _fetch_providers(providers, search_titles, skills, locations, remote_only, fresh)
     for done, (provider, (found, failure, page_errors)) in enumerate(zip(providers, answers), start=1):
@@ -2274,12 +2289,23 @@ def run_discovery(db, titles: list[str], skills: list[str], locations: list[str]
                     line += f", {len(dead)} skipped as no longer live"
                 if dated:
                     line += f" ({dated} of them dated so they age out of your lists)"
-            if fetched or not page_errors:
+            fetched_total += fetched
+            unrelated_total += unrelated
+            expired_total += len(dead)
+            updated_total += updated
+            if not source_key_ready(provider.name):
+                skipped_sources += 1
+            elif fetched or not page_errors:
                 successful_sources += 1
+                if page_errors:
+                    partial_sources += 1
+            else:
+                failed_sources += 1
             log_lines.append(line)
         except Exception as exc:  # noqa: BLE001
             db.rollback()  # a failed provider must not poison the shared session
             log.exception("Provider %s failed", provider.name)
+            failed_sources += 1
             line = f"{provider.label}: ERROR - source could not be processed"
             log_lines.append(line)
         if on_progress is not None:
@@ -2293,6 +2319,7 @@ def run_discovery(db, titles: list[str], skills: list[str], locations: list[str]
         )
     if not successful_sources:
         log_lines.append('IMPORT_FAILED: No job source completed successfully.')
-    elif successful_sources < len(providers):
+    elif failed_sources or partial_sources:
         log_lines.append('IMPORT_PARTIAL: Some job sources could not be read.')
+    log_lines.append(f"Import summary: {fetched_total} fetched, {total_new} new, {updated_total} updated, {unrelated_total} unrelated, {expired_total} expired; sources: {successful_sources} answered ({partial_sources} partial), {failed_sources} failed, {skipped_sources} missing credentials.")
     return total_new, log_lines

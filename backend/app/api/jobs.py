@@ -181,6 +181,7 @@ def list_sources(db: Session = Depends(get_db), profile: UserProfile = Depends(g
 
     Sites with zero postings are still listed so the per-site import bar is complete.
     """
+    from ..services.providers import source_key_ready
     rows = {s.name: s for s in db.query(JobSource).all()}
     counts = dict(
         db.query(Job.source, func.count(Job.id))
@@ -212,7 +213,7 @@ def list_sources(db: Session = Depends(get_db), profile: UserProfile = Depends(g
             region=cls.region,
             enabled=row.enabled if row else True,
             requires_key=cls.requires_key,
-            key_ready=bool(getattr(config, key_name, "")) if key_name else True,
+            key_ready=source_key_ready(name),
             live_jobs=counts.get(name, 0),
             fetched_at=when,
         ))
