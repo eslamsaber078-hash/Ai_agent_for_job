@@ -75,6 +75,7 @@ function StatCard({
 export function DashboardPage() {
   const { user } = useAuth();
   const { t, lang } = useI18n();
+  const [pageProgress, setPageProgress] = useState<number | undefined>(undefined);
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -82,7 +83,7 @@ export function DashboardPage() {
   useEffect(() => {
     setError("");
     api
-      .get<DashboardStats>("/api/dashboard/stats")
+      .pageRead<DashboardStats>("/api/page-progress/dashboard", setPageProgress)
       .then(setStats)
       .catch((e) => setError(e.message));
   }, [attempt]);
@@ -94,7 +95,7 @@ export function DashboardPage() {
   if (!stats) {
     return (
       <div className="space-y-6">
-        <CircularLoading label={t("Loading")} />
+        <CircularLoading label={t("Loading")} progress={pageProgress} />
         <div className="space-y-3">
           <Skeleton className="h-4 w-32" />
           <Skeleton className="h-9 w-72" />
