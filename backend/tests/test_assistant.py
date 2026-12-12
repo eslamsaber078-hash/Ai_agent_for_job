@@ -359,7 +359,7 @@ def test_the_review_cv_adds_the_missing_requirement_marked_red():
     assert "RED ITEMS ARE SUGGESTIONS" in text
 
 
-def test_the_clean_cv_keeps_the_addition_and_drops_only_the_marks(monkeypatch):
+def test_the_clean_cv_excludes_unconfirmed_addition(monkeypatch):
     from app.services import assistant as mod
     job, profile = _cv_job_profile()
     ai_cv = ("ESLAM SABER\ne@example.com\n\nPROFESSIONAL SUMMARY\nFlutter developer who ships mobile "
@@ -372,13 +372,13 @@ def test_the_clean_cv_keeps_the_addition_and_drops_only_the_marks(monkeypatch):
     mod._CV_AI_CACHE.clear()
     assert "[[REST APIs]]" in marked
     assert "[[" not in clean and "]]" not in clean
-    assert "REST APIs" in clean  # the tailoring survives, just without the mark
+    assert "REST APIs" not in clean
     assert mod.SUGGESTION_HEADING not in clean
     assert "RED ITEMS" not in clean
     assert "Flutter" in clean
 
 
-def test_the_send_copy_folds_the_suggested_skills_into_the_skills_section():
+def test_the_send_copy_preserves_existing_skills_only():
     from app.services.assistant import SUGGESTION_HEADING, unmark_suggestions
     text = ("SKILLS\n- Flutter\n- REST APIs\n\nEXPERIENCE\n- Built apps in Dart\n\n"
             + SUGGESTION_HEADING + "\n- [[REST APIs]]\n- [[Azure]]\n\nEDUCATION\nBSc")
@@ -386,21 +386,23 @@ def test_the_send_copy_folds_the_suggested_skills_into_the_skills_section():
     # The heading that says "these are only suggestions" can never reach an employer.
     assert SUGGESTION_HEADING not in out
     # The additions still ship, as ordinary bullet lines of the same section.
-    assert "- Flutter\n- REST APIs\n- Azure" in out
+    assert "- Flutter\n- REST APIs" in out
+    assert "Azure" not in out
     assert out.count("REST APIs") == 1  # already stated, never printed twice
     assert "EDUCATION\nBSc" in out
 
 
-def test_a_comma_skills_line_absorbs_the_suggestions_in_the_same_style():
+def test_a_comma_skills_line_preserves_confirmed_skills():
     from app.services.assistant import SUGGESTION_HEADING, unmark_suggestions
     text = ("SKILLS\nFlutter, Dart\n\nEXPERIENCE\n- Built apps\n\n"
             + SUGGESTION_HEADING + "\n- [[Azure]]\n- [[Java]]\n\nEDUCATION\nBSc")
     out = unmark_suggestions(text)
-    assert "Flutter, Dart, Azure, Java" in out
+    assert "Flutter, Dart" in out
+    assert "Azure" not in out and "Java" not in out
     assert "- Azure" not in out  # the section stays a comma list, not a mixed one
 
 
-def test_the_send_copy_carries_the_same_missing_skill_the_review_shows(monkeypatch):
+def test_the_send_copy_excludes_missing_skill_the_review_shows(monkeypatch):
     """The employer's copy must not lose an addition just because the AI did not mark it."""
     from app.services import assistant as mod
     job, profile = _cv_job_profile()
@@ -413,7 +415,8 @@ def test_the_send_copy_carries_the_same_missing_skill_the_review_shows(monkeypat
     clean = mod.cv_for_pdf(job, profile, marked=False)
     mod._CV_AI_CACHE.clear()
     assert "[[REST APIs]]" in marked  # offered in the review copy
-    assert "- Flutter\n- REST APIs" in clean  # and still there, unmarked, in the send copy
+    assert "- Flutter" in clean
+    assert "REST APIs" not in clean
     assert mod.SUGGESTION_HEADING not in clean
 
 
@@ -433,7 +436,7 @@ def test_the_ats_score_is_computed_from_the_copy_the_employer_gets(client):
     assert additions  # the ad wants REST APIs, his profile does not show it
     # Every addition is in the send copy, so the report must not name any of them
     # as a keyword the employer's CV is missing.
-    assert not [line for line in body.splitlines() if "the CV does not" in line]
+    assert all(item not in mod.unmark_suggestions(body) for item in additions)
 
 
 def test_an_ai_that_brackets_twelve_skills_is_cut_back_to_eight(client, monkeypatch):
@@ -460,7 +463,7 @@ def test_an_ai_that_brackets_twelve_skills_is_cut_back_to_eight(client, monkeypa
     assert "Tool 1" in marked and "[[" in marked
     # The send copy keeps the capped additions as plain text — no brackets, no legend.
     assert "[[" not in clean
-    assert "Tool 1" in clean
+    assert "Tool 1" not in clean
     assert "Tool 12" not in clean
     assert "Flutter" in clean and "RED ITEMS" not in clean
 
