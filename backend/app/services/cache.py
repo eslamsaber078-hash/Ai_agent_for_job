@@ -63,7 +63,7 @@ def cached(profile_id: int, kind: str, ttl: float, produce):
         value = _fresh(key, profile_id)
         if value is not None:
             return value
-        gate = _compute_locks[hash(key) % len(_compute_locks)]
+        gate = _compute_locks[hash(profile_id) % len(_compute_locks)]
     with gate:
         with _lock:
             value = _fresh(key, profile_id)
