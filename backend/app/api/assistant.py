@@ -81,7 +81,12 @@ def cv_pdf(job_id: int, marked: bool = Query(True), db: Session = Depends(get_db
            .filter(GeneratedMaterial.job_id == job_id, GeneratedMaterial.kind == "cv")
            .order_by(GeneratedMaterial.created_at.desc()).first())
     if row is None:
-        content = cv_for_pdf(job, profile, marked=marked)
+        if not _claim_generation(profile.id):
+            raise HTTPException(status_code=409, detail='Generation already running')
+        try:
+            content = cv_for_pdf(job, profile, marked=marked)
+        finally:
+            _release_generation(profile.id)
     else:
         content = review_copy(row.content) if marked else unmark_suggestions(row.content)
     return Response(pdf_service.render_text_pdf(content, name_line=True, title=f"CV - {job.title}"),
