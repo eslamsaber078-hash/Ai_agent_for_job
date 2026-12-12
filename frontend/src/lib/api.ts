@@ -186,6 +186,7 @@ export async function postStream(
 ): Promise<StreamEvent> {
   return track(
     (async () => {
+      const deadline = Date.now() + (path.includes('/page-progress/') || path.includes('/jobs/list/stream') ? 120000 : 600000);
       let taskStarted = false;
       let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
       try {
@@ -200,11 +201,13 @@ export async function postStream(
         const decoder = new TextDecoder();
         let buffer = "";
         for (;;) {
+          const remaining = deadline - Date.now();
+          if (remaining <= 0) throw new ApiError(0, 'Operation exceeded its time limit.');
           const activeReader = reader;
           let timer: ReturnType<typeof setTimeout> | undefined;
           const { done, value } = await Promise.race([
             activeReader.read(),
-            new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new ApiError(0, "The stream stopped responding. Please retry.")), 45000); }),
+            new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new ApiError(0, "The stream stopped responding. Please retry.")), Math.min(45000, remaining)); }),
           ]).finally(() => clearTimeout(timer));
           if (done) break;
           buffer += decoder.decode(value, { stream: true });
