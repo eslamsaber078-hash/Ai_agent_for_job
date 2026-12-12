@@ -20,7 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
+import { CircularLoading, Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/error-state";
 import { Switch } from "@/components/ui/switch";
 import { PageHeader } from "@/components/layout/page-header";
@@ -291,7 +291,8 @@ export function AutomationPage() {
       )
       : (
         <div className="space-y-5">
-          <Skeleton className="h-10 w-64" />
+          <CircularLoading label={t("Loading")} />
+        <Skeleton className="h-10 w-64" />
           <Skeleton className="h-96 rounded-2xl" />
         </div>
       );
