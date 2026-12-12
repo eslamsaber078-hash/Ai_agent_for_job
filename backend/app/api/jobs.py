@@ -1,5 +1,5 @@
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, or_
@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from .. import config
 from ..database import get_db
-from ..models import Application, AutomationRun, GeneratedMaterial, Job, JobSource, SavedJob, UserProfile
+from ..models import Application, AutomationRun, GeneratedMaterial, Job, JobSource, SavedJob, UserProfile, SearchPreference, DEFAULT_JOB_MAX_AGE_DAYS
 from ..schemas import JobLite, JobPage, JobOut, SavedJobOut
 from ..services import EMPTY_SEARCH_ERROR, REGISTRY, compute_match, run_search_now
 from ..services import cache
@@ -77,7 +77,9 @@ def list_jobs_stream(
 def _list_jobs(db, profile_id, q, skill, location, level, emp_type, source, remote, include_stale, sort, page, page_size, progress=lambda *args: None):
     query = db.query(Job).filter(Job.profile_id == profile_id)
     if not include_stale:
-        query = query.filter(Job.is_active.is_(True))
+        pref = db.get(SearchPreference, profile_id)
+        cutoff = datetime.now(timezone.utc) - timedelta(days=pref.max_age_days if pref else DEFAULT_JOB_MAX_AGE_DAYS)
+        query = query.filter(Job.is_active.is_(True), or_(Job.posted_date >= cutoff, Job.posted_date.is_(None)), or_(Job.expiry_date.is_(None), Job.expiry_date > datetime.now(timezone.utc)))
     if q:
         pattern = like(q)
         query = query.filter(or_(Job.title.ilike(pattern, escape="\\"), Job.company.ilike(pattern, escape="\\"),
@@ -245,6 +247,7 @@ def get_job(job_id: int, db: Session = Depends(get_db), profile: UserProfile = D
 
 @router.post("/jobs/refresh")
 def refresh_jobs(sources: list[str] | None = None, region: str | None = None,
+                 import_days: int | None = Query(None, ge=1, le=30),
                  db: Session = Depends(get_db), profile: UserProfile = Depends(get_current_profile)):
     """Import now. With `sources` the user names one site, so a single site is fetched.
 
@@ -256,7 +259,7 @@ def refresh_jobs(sources: list[str] | None = None, region: str | None = None,
     """
     sites = resolve_sources(db, sources, profile.id, region=region)
     try:
-        run = run_search_now(db, trigger="manual", sources=sites, profile_id=profile.id)
+        run = run_search_now(db, trigger="manual", sources=sites, profile_id=profile.id, import_days=import_days)
     except RuntimeError as exc:
         # An import for this account is already running; say so instead of a 500.
         raise HTTPException(status_code=409, detail=str(exc)) from None
@@ -270,6 +273,7 @@ def refresh_jobs(sources: list[str] | None = None, region: str | None = None,
 
 @router.post("/jobs/refresh/stream")
 def refresh_jobs_stream(sources: list[str] | None = None, region: str | None = None,
+                 import_days: int | None = Query(None, ge=1, le=30),
                         db: Session = Depends(get_db), profile: UserProfile = Depends(get_current_profile)):
     """The same import as /jobs/refresh, but streamed: a progress event arrives after
     each site actually finishes, so the UI can show a real "site x of N" percentage."""
@@ -278,7 +282,7 @@ def refresh_jobs_stream(sources: list[str] | None = None, region: str | None = N
     owner = profile.id
     def runner(session, run_sites, on_progress):
         run = run_search_now(session, trigger="manual", sources=run_sites,
-                             on_progress=on_progress, profile_id=owner)
+                             on_progress=on_progress, profile_id=owner, import_days=import_days)
         if run.status == "failed":
             message = run.error or "Import failed"
             if message.endswith(EMPTY_SEARCH_ERROR):
