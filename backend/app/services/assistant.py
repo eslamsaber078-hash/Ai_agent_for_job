@@ -90,18 +90,10 @@ def review_copy(text: str) -> str:
 
 
 def unmark_suggestions(text: str) -> str:
-    """The send copy: the same CV, with the suggested additions printed as plain text.
-
-    The addition keeps its words and loses only the brackets and the review furniture —
-    the legend, the separate suggestion block's heading and the reminders are cut. The
-    suggested skills themselves move into his SKILLS section, because the employer's copy
-    must still carry the tailoring he reviewed; he vets every added line before sending.
-    """
-    body = review_copy(text)
-    lines: list[str] = []
-    pending: list[str] = []
+    """Employer copy excludes unconfirmed suggestions, never promotes them."""
+    lines = []
     in_block = False
-    for line in body.split("\n"):
+    for line in review_copy(text).split("\n"):
         stripped = line.strip()
         if stripped == SUGGESTION_HEADING:
             in_block = True
@@ -109,21 +101,13 @@ def unmark_suggestions(text: str) -> str:
         if stripped.startswith("RED ITEMS ARE SUGGESTIONS"):
             continue
         if in_block:
-            if not stripped:
-                continue
-            if stripped.startswith("- "):
-                item = _SUGGESTED_RE.sub(lambda m: m.group(1), stripped[2:]).strip()
-                if item:
-                    pending.append(item)
+            if not stripped or stripped.startswith("- "):
                 continue
             in_block = False
-        cleaned = _SUGGESTED_RE.sub(lambda m: m.group(1), line)
-        cleaned = re.sub(r"[ \t]+", " ", cleaned).rstrip()
-        lines.append(cleaned)
-    if pending:
-        lines = _fold_into_skills(lines, pending)
-    result = "\n".join(lines)
-    return re.sub(r"\n{3,}", "\n\n", result).strip()
+        if _SUGGESTED_RE.search(line):
+            continue
+        lines.append(line)
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
 
 
 def _fold_into_skills(lines: list[str], items: list[str]) -> list[str]:
