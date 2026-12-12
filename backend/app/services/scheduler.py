@@ -77,8 +77,8 @@ def run_search_now(db, trigger: str = "manual", sources: list[str] | None = None
             else:
                 log.exception("Search run failed for profile %s", profile_id)
             run.status = "failed"
-            run.error = f"{type(exc).__name__}: {exc}"
-            log_lines.append(f"ERROR: {exc}")
+            run.error = EMPTY_SEARCH_ERROR if str(exc) == EMPTY_SEARCH_ERROR else "Search failed. Please retry."
+            log_lines.append(f"ERROR: {run.error}")
         run.jobs_found = total
         run.log = "\n".join(log_lines)
         run.finished_at = datetime.now(timezone.utc)
@@ -124,7 +124,7 @@ def _threshold_line(db, pref, profile_id: int = 1) -> str:
         return "Minimum match score not evaluated: no profile yet."
     hits = 0
     for job in db.query(Job).filter(Job.profile_id == profile_id, Job.is_active.is_(True)).all():
-        match = compute_match(job, profile, use_ai=False)
+        match = compute_match(job, profile, use_ai=False, detail=False)
         if match["score"] >= pref.min_match_score and match.get("eligibility") != "blocked" and match.get("trust") not in {"expired", "inactive", "demo"}:
             hits += 1
     return f"{hits} job{'' if hits == 1 else 's'} currently meet your minimum match score of {pref.min_match_score}."
