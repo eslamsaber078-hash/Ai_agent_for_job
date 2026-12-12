@@ -17,7 +17,7 @@ import { useI18n } from "@/context/i18n";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
+import { CircularLoading, JobCardSkeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -588,9 +588,9 @@ export function FindJobsPage() {
       )}
 
       {loading && items.length === 0 ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-64 rounded-xl" />)}
-        </div>
+        <div aria-busy="true"><CircularLoading label={t("Loading")} /><div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, i) => <JobCardSkeleton key={i} />)}
+        </div></div>
       ) : error && items.length === 0 ? (
         <ErrorState message={error} onRetry={load} />
       ) : items.length === 0 ? (
