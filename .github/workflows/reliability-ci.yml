@@ -1,7 +1,7 @@
 name: Reliability checks
 on:
   push:
-    branches: [reliability-hardening, security-batch-2, security-batch-3, import-reliability, source-readiness]
+    branches: [reliability-hardening, security-batch-2, security-batch-3, import-reliability, source-readiness, import-fetch-fix]
   pull_request:
     branches: [main]
 permissions:
