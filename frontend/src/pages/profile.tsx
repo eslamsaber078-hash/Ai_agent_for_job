@@ -62,7 +62,6 @@ const SECTION_NAV: { id: string; label: string; icon: LucideIcon }[] = [
 
 function TagsInput({ label, values, onChange, placeholder }: { label: string; values: string[]; onChange: (v: string[]) => void; placeholder?: string }) {
   const { t } = useI18n();
-  const [pageProgress, setPageProgress] = useState<number | undefined>(undefined);
   const [text, setText] = useState("");
   const add = () => {
     const v = text.trim();
@@ -204,6 +203,7 @@ function ChipToggle({ active, onClick, children }: { active: boolean; onClick: (
 }
 
 export function ProfilePage() {
+  const [pageProgress, setPageProgress] = useState<number | undefined>(undefined);
   const { toast } = useToast();
   const { t } = useI18n();
   const [profile, setProfile] = useState<Profile | null>(null);
