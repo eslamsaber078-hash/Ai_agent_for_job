@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { Bookmark, BookmarkCheck, ExternalLink } from "lucide-react";
+import { Bookmark, BookmarkCheck, ExternalLink, Loader2 } from "lucide-react";
 import { type Job } from "@/lib/types";
 import { formatSalary, plainDescription, postedLabel } from "@/lib/format";
 import { employmentTypeLabel } from "@/lib/employment-type";
@@ -47,7 +47,7 @@ export const JobCard = memo(function JobCard({
               title={job.saved ? t("Remove from saved") : t("Save job")}
               aria-label={job.saved ? t("Remove from saved") : t("Save job")}
             >
-              {job.saved ? <BookmarkCheck className="h-4 w-4 text-primary" /> : <Bookmark className="h-4 w-4" />}
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : job.saved ? <BookmarkCheck className="h-4 w-4 text-primary" /> : <Bookmark className="h-4 w-4" />}
             </Button>
           )}
       </div>

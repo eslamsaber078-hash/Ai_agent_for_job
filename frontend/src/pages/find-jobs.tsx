@@ -464,24 +464,6 @@ export function FindJobsPage() {
           {importing && !importProgress && (
             <p className="text-xs text-muted-foreground">{t("Starting the import…")}</p>
           )}
-          {importProgress && (
-            <div className="rounded-xl border border-border/70 bg-muted/30 p-3">
-              <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
-                <span className="truncate">
-                  {t("Importing from {label} — site {done} of {total}", { label: importProgress.label, done: importProgress.done, total: importProgress.total })}
-                </span>
-                <span className="shrink-0 font-semibold text-foreground">
-                  {importProgress.total ? Math.round((importProgress.done / importProgress.total) * 100) : 0}%
-                </span>
-              </div>
-              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
-                <div
-                  className="h-full rounded-full bg-primary transition-[width] duration-300 ease-out"
-                  style={{ width: `${importProgress.total ? (importProgress.done / importProgress.total) * 100 : 0}%` }}
-                />
-              </div>
-            </div>
-          )}
 
           <p className="text-[11px] leading-relaxed text-muted-foreground">
             {t("Every import searches for your saved titles, skills and locations (Automation settings), then hides postings older than your max job age.")}
@@ -597,6 +579,7 @@ export function FindJobsPage() {
         </CardContent>
       </Card>
 
+      {loading && items.length > 0 && <div role="status" className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />{t("Loading")}</div>}
       {error && items.length > 0 && (
         <p className="rounded-xl border border-red-500/25 bg-red-500/[0.05] p-3 text-sm text-red-700 dark:text-red-400">
           {t("{error} — showing the last results that loaded.", { error })}{" "}
@@ -604,7 +587,7 @@ export function FindJobsPage() {
         </p>
       )}
 
-      {loading ? (
+      {loading && items.length === 0 ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-64 rounded-xl" />)}
         </div>

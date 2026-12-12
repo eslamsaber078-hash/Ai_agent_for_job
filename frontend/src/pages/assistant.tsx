@@ -1,3 +1,4 @@
+import { FloatingLoader } from "@/components/ui/floating-loader";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
@@ -189,6 +190,7 @@ export function AssistantPage() {
 
   return (
     <div className="space-y-6">
+      {(generating || savingPdf !== null) && <FloatingLoader label={t("Generating…")} /> }
       <PageHeader
         eyebrow={t("Apply")}
         title={t("AI Application Assistant")}

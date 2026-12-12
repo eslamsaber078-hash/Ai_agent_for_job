@@ -1,4 +1,4 @@
-import { setTask, taskStep, track, watchSlowness } from "./progress";
+import { setTask, track, watchSlowness } from "./progress";
 import { translate } from "./translations";
 
 // Trailing slashes are stripped so VITE_API_URL=/ (production, same-origin)
@@ -218,11 +218,9 @@ export async function postStream(
             if (ev.type === "error") throw new ApiError(500, ev.message || "The import failed.");
             if (ev.type === "done") return ev;
             if (ev.type === "progress") {
-              if (!taskStarted && ev.total) {
+              if (ev.total && typeof ev.done === "number") {
                 setTask({ done: ev.done ?? 0, total: ev.total, label: ev.label ?? "" });
                 taskStarted = true;
-              } else if (taskStarted) {
-                taskStep(ev.label);
               }
             }
             onEvent(ev);

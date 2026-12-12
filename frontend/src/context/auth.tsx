@@ -128,7 +128,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         <main className="flex min-h-screen items-center justify-center bg-background p-4">
           <section className="w-full max-w-md rounded-xl border bg-card p-6 text-center shadow-sm" aria-busy={loading}>
             {loading ? (
-              <div className="space-y-2" role="status" aria-live="polite">
+              <div className="space-y-3" role="status" aria-live="polite">
+                <div className="fixed inset-x-0 top-0 h-[3px] overflow-hidden bg-muted"><div className="h-full w-1/2 animate-pulse bg-primary motion-reduce:animate-none" /></div>
+                <div aria-hidden="true" className="space-y-3 animate-pulse motion-reduce:animate-none"><div className="mx-auto h-10 w-10 rounded-lg bg-muted"/><div className="h-4 rounded bg-muted"/><div className="mx-auto h-3 w-2/3 rounded bg-muted"/></div>
                 <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
                   <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
                   {waking ? t("Waking the server") : t("Checking your account…")}
