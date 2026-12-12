@@ -84,7 +84,7 @@ def cv_pdf(job_id: int, marked: bool = Query(True), db: Session = Depends(get_db
         if not _claim_generation(profile.id):
             raise HTTPException(status_code=409, detail='Generation already running')
         try:
-            content = cv_for_pdf(job, profile, marked=marked)
+            content = cv_for_pdf(job, profile, marked=marked, allow_ai=False)
         finally:
             _release_generation(profile.id)
     else:
