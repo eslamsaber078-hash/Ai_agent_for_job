@@ -23,7 +23,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Select } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
+import { CircularLoading, Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { PageHeader } from "@/components/layout/page-header";
 import { useToast } from "@/context/toast";
@@ -34,6 +34,7 @@ export function AssistantPage() {
   const { toast } = useToast();
   const { t } = useI18n();
   const [params] = useSearchParams();
+  const [pageProgress, setPageProgress] = useState<number | undefined>(undefined);
   const [jobs, setJobs] = useState<JobLite[]>([]);
   const [jobId, setJobId] = useState<number | "">("");
   const [kind, setKind] = useState("cover_letter");
@@ -55,7 +56,7 @@ export function AssistantPage() {
     let current = true;
     setJobsError("");
     api
-      .get<JobLite[]>("/api/jobs/light")
+      .pageRead<JobLite[]>("/api/page-progress/assistant", setPageProgress)
       .then(async (d) => {
         let items = d;
         if (fromParam && !items.some((j) => j.id === fromParam)) {
@@ -210,7 +211,7 @@ export function AssistantPage() {
                   {t("Job")}
                 </p>
                 {loadingJobs ? (
-                  <Skeleton className="h-10 rounded-lg" />
+                  <div><CircularLoading label={t("Loading")} progress={pageProgress}/><Skeleton className="h-10 rounded-lg" /></div>
                 ) : jobsError ? (
                   <div className="space-y-1.5">
                     <Select value="" disabled aria-label={t("Job")}>
