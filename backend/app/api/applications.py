@@ -194,7 +194,13 @@ def material_pdf(app_id: int, kind: str, marked: bool = Query(True),
     if row is None:
         if kind != "cv":
             raise HTTPException(status_code=404, detail="This document has not been prepared yet")
-        content = cv_for_pdf(app.job, profile, marked=marked)
+        from .assistant import _claim_generation, _release_generation
+        if not _claim_generation(profile.id):
+            raise HTTPException(status_code=409, detail='Generation already running')
+        try:
+            content = cv_for_pdf(app.job, profile, marked=marked)
+        finally:
+            _release_generation(profile.id)
         name_line = True
     else:
         content = review_copy(row.content) if marked else unmark_suggestions(row.content)
