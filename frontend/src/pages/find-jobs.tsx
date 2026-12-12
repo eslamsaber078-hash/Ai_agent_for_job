@@ -73,6 +73,7 @@ export function FindJobsPage() {
   // It starts folded so the first screen holds postings, and it unfolds on its own the
   // moment an import starts so the progress bar is never hidden.
   const [importOpen, setImportOpen] = useState(false);
+  const [importDays, setImportDays] = useState("");
   const [importLog, setImportLog] = useState<string[]>([]);
   const [showStale, setShowStale] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -176,8 +177,8 @@ export function FindJobsPage() {
       // A region import asks the backend for every site covering that region, so one
       // press never has to fetch every site in the app.
       const path = region
-        ? `/api/jobs/refresh/stream${qs({ region })}`
-        : "/api/jobs/refresh/stream";
+        ? `/api/jobs/refresh/stream${qs({ region, import_days: importDays || undefined })}`
+        : `/api/jobs/refresh/stream${qs({ import_days: importDays || undefined })}`;
       const ev = await api.postStream(path, site ? [site] : [], (p) => {
         if (p.type !== "progress") return;
         // An import emits thousands of lines; re-rendering the whole page (and every
@@ -371,7 +372,8 @@ export function FindJobsPage() {
             </CardDescription>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
-            <Button
+            <select aria-label="Import period" value={importDays} onChange={(e) => setImportDays(e.target.value)} disabled={importing !== null} className="rounded-md border bg-transparent px-2 py-2 text-sm"><option value="">Saved preference</option><option value="1">Last 24 hours</option><option value="3">Last 3 days</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select>
+              <Button
               size="sm"
               variant="secondary"
               disabled={importing !== null}
