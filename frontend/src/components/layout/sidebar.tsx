@@ -1,6 +1,6 @@
 import { NavLink } from "react-router-dom";
 import {
-  Bot,
+  MessageSquare,
   Bookmark,
   BriefcaseBusiness,
   LayoutDashboard,
@@ -32,7 +32,7 @@ const GROUPS = [
     label: "Apply",
     items: [
       { to: "/applications", label: "Applications Desk", icon: ListChecks },
-      { to: "/assistant", label: "AI Assistant", icon: Bot },
+      { to: "/assistant", label: "AI Assistant", icon: MessageSquare },
     ],
   },
   {
@@ -74,7 +74,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
       )}
       <aside
         className={cn(
-          "fixed inset-y-0 start-0 z-50 flex w-[276px] shrink-0 flex-col border-e border-border/70 bg-card/95 backdrop-blur-xl transition-transform duration-300 lg:sticky lg:top-0 lg:z-20 lg:h-screen lg:translate-x-0",
+          "fixed inset-y-0 start-0 z-50 flex w-[232px] shrink-0 flex-col border-e border-border/70 bg-secondary transition-transform duration-300 lg:sticky lg:top-0 lg:z-20 lg:h-[calc(100vh-1.5rem)] lg:rounded-s-[20px] lg:translate-x-0",
           // The off-screen state belongs to the mobile drawer only. Without the max-lg
           // guard it also lands on desktop, and in RTL it wins over lg:translate-x-0
           // (same specificity, later in the sheet), hiding the whole sidebar.
@@ -87,7 +87,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
           </div>
           <div className="min-w-0 flex-1">
             <p className="truncate text-[15px] font-bold leading-tight tracking-tight">JobHunter</p>
-            <p className="truncate text-[11px] text-muted-foreground">{t("Your AI job-search desk")}</p>
+
           </div>
           <button
             className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground lg:hidden"
@@ -115,7 +115,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
                       cn(
                         "group flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-all duration-150",
                         isActive
-                          ? "bg-primary text-primary-foreground shadow-soft"
+                          ? "bg-card text-accent-foreground shadow-soft"
                           : "text-muted-foreground hover:bg-accent hover:text-foreground"
                       )
                     }
