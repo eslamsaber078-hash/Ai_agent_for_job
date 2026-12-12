@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Bot, ExternalLink, ListChecks, Pencil, Plus, Trash2 } from "lucide-react";
+import { FileText, ExternalLink, ListChecks, Pencil, Plus, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api, AI_TIMEOUT, qs } from "@/lib/api";
 import { APP_STATUSES, type Application, type Job, type PreparedApplication } from "@/lib/types";
@@ -186,40 +186,40 @@ export function ApplicationsPage() {
             : <Link to="/jobs" className={buttonClassName()}><Plus className="h-4 w-4" /> {t("Find jobs to track")}</Link>}
         />
       ) : view === "table" ? (
-        <div className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-soft">
+        <div className="overflow-hidden rounded-xl border border-border/80 bg-card shadow-soft">
           <div className="scrollbar-thin overflow-x-auto">
             <table className="w-full min-w-[940px] text-sm">
               <thead>
-                <tr className="border-b border-border/70 bg-muted/50 text-start text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
-                  <th className="px-3 py-3 font-semibold">{t("Job")}</th>
-                  <th className="px-3 py-3 font-semibold">{t("Status")}</th>
-                  <th className="px-3 py-3 font-semibold">{t("How to apply")}</th>
-                  <th className="px-3 py-3 font-semibold">{t("AI pack")}</th>
-                  <th className="px-3 py-3 font-semibold">{t("Timeline")}</th>
-                  <th className="px-3 py-3 font-semibold">{t("Notes")}</th>
+                <tr className="border-b border-border/70 bg-muted/70 text-start text-xs text-muted-foreground">
+                  <th className="px-3 py-3 text-start font-semibold">{t("Job")}</th>
+                  <th className="px-3 py-3 text-start font-semibold">{t("Status")}</th>
+                  <th className="px-3 py-3 text-start font-semibold">{t("How to apply")}</th>
+                  <th className="px-3 py-3 text-start font-semibold">{t("AI pack")}</th>
+                  <th className="px-3 py-3 text-start font-semibold">{t("Timeline")}</th>
+                  <th className="px-3 py-3 text-start font-semibold">{t("Notes")}</th>
                   <th className="px-3 py-3 text-end font-semibold">{t("Actions")}</th>
                 </tr>
               </thead>
               <tbody>
                 {items.map((a) => (
                   <tr key={a.id} className="border-b border-border/60 transition-colors last:border-0 hover:bg-muted/30">
-                    <td className="px-3 py-3.5">
+                    <td className="px-3 py-4">
                       <p className="max-w-[175px] truncate font-semibold" title={a.job.title}>{a.job.title}</p>
                       <p className="mt-0.5 max-w-[175px] truncate text-xs text-muted-foreground">{a.job.company} · {a.job.location}</p>
                     </td>
-                    <td className="px-3 py-3.5">{statusSelect(a)}</td>
-                    <td className="px-3 py-3.5">
+                    <td className="px-3 py-4">{statusSelect(a)}</td>
+                    <td className="px-3 py-4">
                       <ApplyRouteTag job={a.job} />
                       {a.job.apply_emails[0] && (
                         <p className="mt-1 max-w-[120px] truncate text-[11px] text-muted-foreground"
                            title={a.job.apply_emails[0]}>{a.job.apply_emails[0]}</p>
                       )}
                     </td>
-                    <td className="px-3 py-3.5">
+                    <td className="px-3 py-4">
                       <PackRow count={a.materials_count} busy={busyId === a.id}
                                onPrepare={() => prepare(a)} onView={() => openPack(a)} />
                     </td>
-                    <td className="px-3 py-3.5">
+                    <td className="px-3 py-4">
                       <div className="space-y-0.5 whitespace-nowrap text-[11px]">
                         {a.date_applied && (
                           <p><span className="text-muted-foreground">{t("Applied")}</span> <span className="tabular-nums">{formatDate(a.date_applied)}</span></p>
@@ -235,12 +235,12 @@ export function ApplicationsPage() {
                         )}
                       </div>
                     </td>
-                    <td className="px-3 py-3.5">
+                    <td className="px-3 py-4">
                       <p className="line-clamp-2 max-w-[180px] text-xs text-muted-foreground" title={a.notes}>
                         {a.notes || "—"}
                       </p>
                     </td>
-                    <td className="px-3 py-3.5">
+                    <td className="px-3 py-4">
                       <div className="flex justify-end gap-0.5">
                         {a.job.url && (
                           <Button size="icon" variant="ghost" className="h-8 w-8" title={t("Open job posting")} onClick={() => window.open(a.job.url, "_blank", "noopener")}>
@@ -253,7 +253,7 @@ export function ApplicationsPage() {
                           title={t("Write one document yourself in the Assistant")}
                           aria-label={t("Write one document yourself in the Assistant")}
                         >
-                          <Bot className="h-4 w-4" />
+                          <FileText className="h-4 w-4" />
                         </Link>
                         <Button size="icon" variant="ghost" className="h-8 w-8" title={t("Edit")} onClick={() => setEditing(a)}>
                           <Pencil className="h-4 w-4" />
