@@ -16,7 +16,7 @@ import { api } from "@/lib/api";
 import { type DashboardStats } from "@/lib/types";
 import { dateLocale, formatDate, postedLabel, scoreColor } from "@/lib/format";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
+import { CircularLoading, Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/error-state";
 import { StatusBadge } from "@/components/jobs/status-badge";
 import { buttonClassName } from "@/components/ui/button";
@@ -94,6 +94,7 @@ export function DashboardPage() {
   if (!stats) {
     return (
       <div className="space-y-6">
+        <CircularLoading label={t("Loading")} />
         <div className="space-y-3">
           <Skeleton className="h-4 w-32" />
           <Skeleton className="h-9 w-72" />
