@@ -1,3 +1,4 @@
+import math
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
@@ -36,6 +37,8 @@ def update_profile(data: ProfileIn, db: Session = Depends(get_db), profile: User
 
 @router.put("/skills", response_model=ProfileOut)
 def replace_skills(skills: list[dict], db: Session = Depends(get_db), profile: UserProfile = Depends(get_current_profile)):
+    if len(skills) > 200:
+        raise HTTPException(status_code=422, detail="Too many entries (maximum 200)")
     for s in profile.skills:
         db.delete(s)
     for item in skills:
@@ -49,7 +52,7 @@ def replace_skills(skills: list[dict], db: Session = Depends(get_db), profile: U
             raise HTTPException(status_code=422, detail="Skill name cannot be empty")
         if not 1 <= level <= 5:
             raise HTTPException(status_code=422, detail=f"Skill level for '{name}' must be between 1 and 5")
-        if years is not None and (not isinstance(years, (int, float)) or isinstance(years, bool) or years < 0 or years > 60):
+        if years is not None and (not isinstance(years, (int, float)) or isinstance(years, bool) or not math.isfinite(years) or years < 0 or years > 60):
             raise HTTPException(status_code=422, detail="Skill years must be a number between 0 and 60")
         db.add(Skill(profile_id=profile.id, name=name, level=level, years=years))
     db.commit()
@@ -96,6 +99,8 @@ def _date_str(value) -> str | None:
 
 @router.put("/experiences", response_model=ProfileOut)
 def replace_experiences(items: list[dict], db: Session = Depends(get_db), profile: UserProfile = Depends(get_current_profile)):
+    if len(items) > 200:
+        raise HTTPException(status_code=422, detail="Too many entries (maximum 200)")
     for e in profile.experiences:
         db.delete(e)
     for item in items:
@@ -106,7 +111,7 @@ def replace_experiences(items: list[dict], db: Session = Depends(get_db), profil
             location=str(item.get("location", ""))[:200],
             start_date=_date_str(item.get("start_date")),
             end_date=_date_str(item.get("end_date")),
-            current=bool(item.get("current", False)),
+            current=item.get("current", False) is True,
             description=str(item.get("description", ""))[:5000],
         ))
     db.commit()
@@ -116,6 +121,8 @@ def replace_experiences(items: list[dict], db: Session = Depends(get_db), profil
 
 @router.put("/education", response_model=ProfileOut)
 def replace_education(items: list[dict], db: Session = Depends(get_db), profile: UserProfile = Depends(get_current_profile)):
+    if len(items) > 200:
+        raise HTTPException(status_code=422, detail="Too many entries (maximum 200)")
     for e in profile.education:
         db.delete(e)
     for item in items:
@@ -135,6 +142,8 @@ def replace_education(items: list[dict], db: Session = Depends(get_db), profile:
 
 @router.put("/projects", response_model=ProfileOut)
 def replace_projects(items: list[dict], db: Session = Depends(get_db), profile: UserProfile = Depends(get_current_profile)):
+    if len(items) > 200:
+        raise HTTPException(status_code=422, detail="Too many entries (maximum 200)")
     for p in profile.projects:
         db.delete(p)
     for item in items:
