@@ -34,7 +34,7 @@ def get_scheduler() -> BackgroundScheduler:
 
 
 def run_search_now(db, trigger: str = "manual", sources: list[str] | None = None,
-                   on_progress=None, profile_id: int = 1) -> AutomationRun:
+                   on_progress=None, profile_id: int = 1, import_days: int | None = None) -> AutomationRun:
     """Run one owner's import; concurrent imports for that owner fail immediately."""
     with _profile_locks_guard:
         profile_lock = _profile_locks.setdefault(profile_id, Lock())
@@ -58,7 +58,7 @@ def run_search_now(db, trigger: str = "manual", sources: list[str] | None = None
                 total, log_lines = run_discovery(
                     db, titles, skills, locations, pref.remote_only,
                     sources or pref.sources or None,
-                    max_age_days=pref.max_age_days,
+                    max_age_days=import_days if import_days is not None else pref.max_age_days,
                     on_progress=on_progress,
                     profile_id=profile_id,
                     # He pressed Import: he wants what is posted *now*, not what this
