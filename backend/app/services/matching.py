@@ -6,6 +6,7 @@ profile and job data. When an OpenAI key is configured, the narrative parts
 itself stays deterministic. Scores are estimates, never guarantees.
 """
 from __future__ import annotations
+from .eligibility import assess as assess_eligibility
 
 import json
 import logging
@@ -911,6 +912,7 @@ def compute_match(job: Job, profile: UserProfile | None, use_ai: bool = True, la
         hard_gap=hard_gap,
         ai_enhanced=ai_enhanced,
         narrative_pending=narrative_pending,
+        **assess_eligibility(job, context['home']),
     )
 
 

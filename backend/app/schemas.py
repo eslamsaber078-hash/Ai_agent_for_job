@@ -220,6 +220,9 @@ class MatchFactor(BaseModel):
 
 
 class MatchResult(BaseModel):
+    eligibility: Literal['review', 'blocked'] = 'review'
+    eligibility_reasons: list[str] = []
+    trust: str = 'unverified'
     job_id: int
     score: int
     estimate: bool = True
