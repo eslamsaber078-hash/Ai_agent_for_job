@@ -74,7 +74,7 @@ def test_groq_retries_when_the_free_tier_is_overloaded(monkeypatch):
 
     monkeypatch.setattr(ai_mod, "GROQ_API_KEY", "gsk-test")
     monkeypatch.setattr(ai_mod, "GROQ_MODEL", "qwen/qwen3.8-27b")
-    monkeypatch.setattr(ai_mod, "time", type("T", (), {"sleep": lambda *a: None})())
+    monkeypatch.setattr(ai_mod, "time", type("T", (), {"sleep": lambda *a: None, "monotonic": lambda *a: 100.0})())
     monkeypatch.setattr(ai_mod.httpx, "post", fake_post)
     assert ai_mod._groq_chat("s", "u", 0.4, json_mode=False) == "finally a reply"
     assert calls["n"] == 2
@@ -191,7 +191,7 @@ def test_gemini_retries_when_the_free_tier_is_overloaded(monkeypatch):
 
     monkeypatch.setattr(ai_mod, "GEMINI_API_KEY", "test-key")
     monkeypatch.setattr(ai_mod, "GEMINI_MODEL", "gemini-3.8-flash")
-    monkeypatch.setattr(ai_mod, "time", type("T", (), {"sleep": lambda *a: None})())
+    monkeypatch.setattr(ai_mod, "time", type("T", (), {"sleep": lambda *a: None, "monotonic": lambda *a: 100.0})())
     monkeypatch.setattr(ai_mod.httpx, "post", fake_post)
     assert ai_mod._gemini_chat("s", "u", 0.4, json_mode=False) == "finally a reply"
     assert calls["n"] == 2
@@ -243,7 +243,7 @@ def test_gemini_is_skipped_for_the_rest_of_the_day_after_its_quota_is_exhausted(
 
     monkeypatch.setattr(ai_mod, "GEMINI_API_KEY", "test-key")
     monkeypatch.setattr(ai_mod, "GEMINI_MODEL", "gemini-3.8-flash")
-    monkeypatch.setattr(ai_mod, "time", type("T", (), {"sleep": lambda *a: None})())
+    monkeypatch.setattr(ai_mod, "time", type("T", (), {"sleep": lambda *a: None, "monotonic": lambda *a: 100.0})())
     monkeypatch.setattr(ai_mod.httpx, "post", fake_post)
     assert ai_mod._gemini_chat("s", "u", 0.4, json_mode=False) is None
     assert calls["n"] == 1
