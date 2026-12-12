@@ -30,6 +30,7 @@ const SCORE_OPTIONS = [
 export function MatchesPage() {
   const { toast } = useToast();
   const { t, tt, lang } = useI18n();
+  const [pageProgress, setPageProgress] = useState<number | undefined>(undefined);
   const [data, setData] = useState<MatchList | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -69,7 +70,7 @@ export function MatchesPage() {
     setLoading(true);
     setError(null);
     api
-      .get<MatchList>(`/api/matches${qs({ min_score: minScore, limit: 100, q, lang })}`)
+      .pageRead<MatchList>(`/api/page-progress/matches${qs({ min_score: minScore, limit: 100, q, lang })}`, setPageProgress)
       .then((d) => { if (my === reqId.current) setData(d); })
       .catch((e) => { if (my === reqId.current) setError(e.message); })
       .finally(() => { if (my === reqId.current) setLoading(false); });
@@ -93,7 +94,7 @@ export function MatchesPage() {
   if (loading && !data) {
     return (
       <div className="space-y-4">
-        <CircularLoading label={t("Loading")} />
+        <CircularLoading label={t("Loading")} progress={pageProgress} />
         <Skeleton className="h-10 w-72" />
         <Skeleton className="h-20 rounded-2xl" />
         {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-36 rounded-2xl" />)}
