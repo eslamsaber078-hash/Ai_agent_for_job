@@ -1,3 +1,4 @@
+import { openJobLink } from "@/lib/safe-link";
 import { Copy, ExternalLink, Mail } from "lucide-react";
 import { type Job, boardLabel } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
@@ -91,12 +92,12 @@ export function ApplyRoute({ job, emailBody, onApply }: { job: Job; emailBody?: 
           </a>
         )}
         {job.apply_channel === "company-link" && link && (
-          <Button size="sm" onClick={() => { window.open(link, "_blank", "noopener"); onApply?.(); }}>
+          <Button size="sm" onClick={() => { openJobLink(link); onApply?.(); }}>
             <ExternalLink className="h-3.5 w-3.5" /> {t("Open the company page")}
           </Button>
         )}
         {(job.apply_channel === "listing" || job.apply_channel === "unknown") && job.url && (
-          <Button size="sm" onClick={() => { window.open(job.url, "_blank", "noopener"); onApply?.(); }}>
+          <Button size="sm" onClick={() => { openJobLink(job.url); onApply?.(); }}>
             <ExternalLink className="h-3.5 w-3.5" /> {t("Apply on {board}", { board: boardLabel(job) })}
           </Button>
         )}
@@ -114,7 +115,7 @@ export function ApplyRoute({ job, emailBody, onApply }: { job: Job; emailBody?: 
         {job.apply_links.filter((l) => l !== link).map((l) => (
           <button
             key={l}
-            onClick={() => window.open(l, "_blank", "noopener")}
+            onClick={() => openJobLink(l)}
             title={t("Open this page")}
             className="inline-flex items-center gap-1.5 rounded-lg border border-border/80 bg-card px-2.5 py-1.5 text-xs transition-colors hover:bg-accent"
           >
