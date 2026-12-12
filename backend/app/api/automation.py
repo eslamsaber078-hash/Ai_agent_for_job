@@ -90,9 +90,10 @@ def trigger_run_stream(sources: list[str] | None = None, db: Session = Depends(g
     """"Run search now" with real per-site progress events instead of one long wait."""
     sites = resolve_sources(db, sources, profile.id)
 
+    owner = profile.id
     def runner(session, run_sites, on_progress):
         run = run_search_now(session, trigger="manual", sources=run_sites,
-                             on_progress=on_progress, profile_id=profile.id)
+                             on_progress=on_progress, profile_id=owner)
         return {
             "type": "done", "run_id": run.id, "status": run.status,
             "jobs_found": run.jobs_found, "log": run.log,
