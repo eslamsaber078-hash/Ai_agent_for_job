@@ -597,6 +597,7 @@ export function FindJobsPage() {
         </CardContent>
       </Card>
 
+      {loading && items.length > 0 && <div role="status" className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />{t("Loading")}</div>}
       {error && items.length > 0 && (
         <p className="rounded-xl border border-red-500/25 bg-red-500/[0.05] p-3 text-sm text-red-700 dark:text-red-400">
           {t("{error} — showing the last results that loaded.", { error })}{" "}
@@ -604,7 +605,7 @@ export function FindJobsPage() {
         </p>
       )}
 
-      {loading ? (
+      {loading && items.length === 0 ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-64 rounded-xl" />)}
         </div>
