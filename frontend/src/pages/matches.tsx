@@ -10,7 +10,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { ScoreBar } from "@/components/ui/progress";
-import { Skeleton } from "@/components/ui/skeleton";
+import { CircularLoading, Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/layout/page-header";
 import { JobDetailDialog } from "@/components/jobs/job-detail";
@@ -93,6 +93,7 @@ export function MatchesPage() {
   if (loading && !data) {
     return (
       <div className="space-y-4">
+        <CircularLoading label={t("Loading")} />
         <Skeleton className="h-10 w-72" />
         <Skeleton className="h-20 rounded-2xl" />
         {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-36 rounded-2xl" />)}
