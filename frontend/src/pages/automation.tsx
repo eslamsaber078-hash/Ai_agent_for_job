@@ -51,6 +51,7 @@ function TermEditor({ label, hint, values, onChange, placeholder }: {
   label: string; hint: string; values: string[]; onChange: (v: string[]) => void; placeholder: string;
 }) {
   const { t } = useI18n();
+  const [pageProgress, setPageProgress] = useState<number | undefined>(undefined);
   const [draft, setDraft] = useState("");
 
   const add = (raw: string) => {
@@ -180,7 +181,7 @@ export function AutomationPage() {
   const load = async () => {
     setError(null);
     try {
-      const loaded = await api.get<SearchPrefs>("/api/automation/settings");
+      const loaded = await api.pageRead<SearchPrefs>("/api/page-progress/automation", setPageProgress);
       let shown = loaded;
       try {
         // Blank fields inherit from the Profile page; show what is actually in use
@@ -291,7 +292,7 @@ export function AutomationPage() {
       )
       : (
         <div className="space-y-5">
-          <CircularLoading label={t("Loading")} />
+          <CircularLoading label={t("Loading")} progress={pageProgress} />
         <Skeleton className="h-10 w-64" />
           <Skeleton className="h-96 rounded-2xl" />
         </div>

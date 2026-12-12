@@ -390,3 +390,46 @@ def list_saved_jobs(q: str = "", db: Session = Depends(get_db), profile: UserPro
         out.score = compute_match(s.job, profile, use_ai=False)["score"]
         result.append(out)
     return result
+
+
+@router.post("/page-progress/{page_name}")
+def page_progress(page_name: str, q: str = "", status: str = "",
+                  min_score: int = Query(0, ge=0, le=100),
+                  limit: int = Query(50, ge=1, le=200),
+                  lang: str = Query("en", pattern="^(en|ar)$"),
+                  profile: UserProfile = Depends(get_current_profile)):
+    """Stream completed milestones for a fixed set of authenticated page reads."""
+    from fastapi.encoders import jsonable_encoder
+    from ..schemas import ProfileOut
+    from .dashboard import stats
+    from .matching import list_matches
+    from .applications import list_applications
+    from .automation import read_settings
+    owner = profile.id
+    allowed = {"dashboard", "matches", "applications", "saved", "profile", "automation", "assistant"}
+    if page_name not in allowed:
+        raise HTTPException(status_code=404, detail="Unknown page")
+    def runner(session, sites, emit):
+        current = session.get(UserProfile, owner)
+        if current is None:
+            raise RuntimeError("Profile not found")
+        emit(1, 3, page_name, "Profile loaded", "")
+        if page_name == "dashboard":
+            result = stats(db=session, profile=current)
+        elif page_name == "matches":
+            result = list_matches(min_score=min_score, limit=limit, q=q, db=session, profile=current, lang=lang)
+        elif page_name == "applications":
+            result = list_applications(status=status, q=q, db=session, profile=current)
+        elif page_name == "saved":
+            result = list_saved_jobs(q=q, db=session, profile=current)
+        elif page_name == "profile":
+            result = ProfileOut.model_validate(current)
+        elif page_name == "automation":
+            result = read_settings(db=session, profile=current)
+        else:
+            result = list_jobs_light(db=session, profile=current)
+        emit(2, 3, page_name, "Page data prepared", "")
+        payload = jsonable_encoder(result)
+        emit(3, 3, page_name, "Response prepared", "")
+        return {"type": "done", "result": payload}
+    return stream_run([], runner)

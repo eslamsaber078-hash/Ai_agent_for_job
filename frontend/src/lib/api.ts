@@ -181,7 +181,8 @@ export async function postStream(
   path: string,
   body: unknown,
   onEvent: (ev: StreamEvent) => void,
-  sharedProgress = true
+  sharedProgress = true,
+  timeout?: number
 ): Promise<StreamEvent> {
   return track(
     (async () => {
@@ -191,7 +192,7 @@ export async function postStream(
           method: "POST",
           headers: { Accept: "text/event-stream" },
           body: body === undefined ? undefined : JSON.stringify(body),
-        }, 0);
+        }, 0, timeout);
         if (!res.ok) throw await readError(res);
         if (!res.body) throw new ApiError(0, "The backend sent no stream for this request.");
         const reader = res.body.getReader();
@@ -236,7 +237,16 @@ export async function postStream(
   );
 }
 
+async function pageRead<T>(path: string, onProgress: (value: number) => void): Promise<T> {
+  const event = await postStream(path, undefined, ev => {
+    if (ev.total && typeof ev.done === "number") onProgress(Math.round(100 * ev.done / ev.total));
+  }, false);
+  if (event.result === undefined) throw new ApiError(0, "Missing page results");
+  return event.result as T;
+}
+
 export const api = {
+  pageRead,
   get: <T>(path: string, opts: RequestOptions = {}) => request<T>(path, {}, opts),
   post: <T>(path: string, body?: unknown, opts: RequestOptions = {}) =>
     request<T>(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) }, opts),

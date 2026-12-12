@@ -37,6 +37,10 @@ def _release_generation(profile_id: int) -> None:
 
 @router.post("/generate", response_model=GenerationResult)
 def generate(req: GenerationRequest, db: Session = Depends(get_db), profile: UserProfile = Depends(get_current_profile)):
+    return _generate(req, db, profile)
+
+
+def _generate(req, db, profile, progress=lambda *args: None):
     if req.kind not in GENERATION_KINDS:
         raise HTTPException(status_code=422, detail=f"Unknown kind. Choose from: {', '.join(GENERATION_KINDS)}")
     if not _claim_generation(profile.id):
@@ -44,7 +48,9 @@ def generate(req: GenerationRequest, db: Session = Depends(get_db), profile: Use
                             headers={"Retry-After": "5"})
     try:
         job = get_job_or_404(db, req.job_id, profile.id)
+        progress(1, 3, "Job loaded")
         result = generate_material(db, job, profile, req.kind, req.extra_notes)
+        progress(2, 3, "Material generated")
         # A draft for a job he already tracks belongs to that application, so the tracker
         # can show everything prepared for it.
         tracked = db.query(Application).filter(Application.job_id == job.id).first()
@@ -52,6 +58,7 @@ def generate(req: GenerationRequest, db: Session = Depends(get_db), profile: Use
                                  kind=req.kind, content=result["content"],
                                  template_based=result["template_based"]))
         db.commit()
+        progress(3, 3, "Material saved")
         return result
     finally:
         _release_generation(profile.id)
@@ -110,3 +117,17 @@ def delete_material(material_id: int, db: Session = Depends(get_db), profile: Us
     db.delete(material)
     db.commit()
     return {"deleted": True}
+
+
+@router.post("/generate/stream")
+def generate_stream(req: GenerationRequest, profile: UserProfile = Depends(get_current_profile)):
+    from .streaming import stream_run
+    from fastapi.encoders import jsonable_encoder
+    owner = profile.id
+    def runner(session, sites, emit):
+        current = session.get(UserProfile, owner)
+        if current is None:
+            raise RuntimeError("Profile not found")
+        result = _generate(req, session, current, lambda done, total, label: emit(done, total, "generation", label, ""))
+        return {"type": "done", "result": jsonable_encoder(result)}
+    return stream_run([], runner)

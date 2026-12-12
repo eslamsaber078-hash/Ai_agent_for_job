@@ -13,7 +13,7 @@ import {
   Sparkles,
   Trash2,
 } from "lucide-react";
-import { api, AI_TIMEOUT, qs } from "@/lib/api";
+import { api, qs } from "@/lib/api";
 import { GENERATION_KINDS, type GenerationResult, type Job, type JobLite, type PreparedMaterial } from "@/lib/types";
 import { fileName, saveBlob } from "@/lib/download";
 import { MarkedText, suggestedItems } from "@/components/applications/marked-text";
@@ -23,7 +23,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Select } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
+import { CircularLoading, Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { PageHeader } from "@/components/layout/page-header";
 import { useToast } from "@/context/toast";
@@ -34,11 +34,13 @@ export function AssistantPage() {
   const { toast } = useToast();
   const { t } = useI18n();
   const [params] = useSearchParams();
+  const [pageProgress, setPageProgress] = useState<number | undefined>(undefined);
   const [jobs, setJobs] = useState<JobLite[]>([]);
   const [jobId, setJobId] = useState<number | "">("");
   const [kind, setKind] = useState("cover_letter");
   const [extraNotes, setExtraNotes] = useState("");
   const [generating, setGenerating] = useState(false);
+  const [generationProgress, setGenerationProgress] = useState<{done: number; total: number; label: string} | null>(null);
   const [result, setResult] = useState<GenerationResult | null>(null);
   const [content, setContent] = useState("");
   const [materials, setMaterials] = useState<PreparedMaterial[]>([]);
@@ -55,7 +57,7 @@ export function AssistantPage() {
     let current = true;
     setJobsError("");
     api
-      .get<JobLite[]>("/api/jobs/light")
+      .pageRead<JobLite[]>("/api/page-progress/assistant", setPageProgress)
       .then(async (d) => {
         let items = d;
         if (fromParam && !items.some((j) => j.id === fromParam)) {
@@ -105,13 +107,16 @@ export function AssistantPage() {
       return;
     }
     setGenerating(true);
+    setGenerationProgress(null);
     const forJob = jobId;
     try {
-      const r = await api.post<GenerationResult>("/api/assistant/generate", {
+      const event = await api.postStream("/api/assistant/generate/stream", {
         job_id: forJob,
         kind,
         extra_notes: extraNotes,
-      }, { timeout: AI_TIMEOUT });
+      }, ev => { if (ev.total && typeof ev.done === "number") setGenerationProgress({done: ev.done, total: ev.total, label: t(ev.label ?? "Generating…")}); }, false);
+      if (!event.result) throw new Error("Missing generated material");
+      const r = event.result as GenerationResult;
       // The request outlives the panel it was for if he switches job mid-generation.
       if (activeJob.current !== forJob) return;
       setResult(r);
@@ -190,7 +195,7 @@ export function AssistantPage() {
 
   return (
     <div className="space-y-6">
-      {(generating || savingPdf !== null) && <FloatingLoader label={t("Generating…")} /> }
+      {(generating || savingPdf !== null) && <FloatingLoader label={t("Generating…")} progress={generating ? generationProgress : null} /> }
       <PageHeader
         eyebrow={t("Apply")}
         title={t("AI Application Assistant")}
@@ -210,7 +215,7 @@ export function AssistantPage() {
                   {t("Job")}
                 </p>
                 {loadingJobs ? (
-                  <Skeleton className="h-10 rounded-lg" />
+                  <div><CircularLoading label={t("Loading")} progress={pageProgress}/><Skeleton className="h-10 rounded-lg" /></div>
                 ) : jobsError ? (
                   <div className="space-y-1.5">
                     <Select value="" disabled aria-label={t("Job")}>

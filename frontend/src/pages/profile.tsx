@@ -62,6 +62,7 @@ const SECTION_NAV: { id: string; label: string; icon: LucideIcon }[] = [
 
 function TagsInput({ label, values, onChange, placeholder }: { label: string; values: string[]; onChange: (v: string[]) => void; placeholder?: string }) {
   const { t } = useI18n();
+  const [pageProgress, setPageProgress] = useState<number | undefined>(undefined);
   const [text, setText] = useState("");
   const add = () => {
     const v = text.trim();
@@ -217,7 +218,7 @@ export function ProfilePage() {
 
   const load = () => {
     setError(null);
-    api.get<Profile>("/api/profile").then(setProfile).catch((e) => setError(e.message));
+    api.pageRead<Profile>("/api/page-progress/profile", setPageProgress).then(setProfile).catch((e) => setError(e.message));
   };
 
   useEffect(load, []);
@@ -397,7 +398,7 @@ export function ProfilePage() {
           ? <ErrorState message={error} onRetry={load} />
           : (
             <>
-              <CircularLoading label={t("Loading")} />
+              <CircularLoading label={t("Loading")} progress={pageProgress} />
         <Skeleton className="h-10 w-64" />
               <Skeleton className="h-96 rounded-2xl" />
               <Skeleton className="h-64 rounded-2xl" />
