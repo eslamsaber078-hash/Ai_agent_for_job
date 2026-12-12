@@ -275,7 +275,17 @@ def _extract_pdf_text(content: bytes) -> str | None:
 
         from pypdf import PdfReader
         reader = PdfReader(io.BytesIO(content))
-        text = "\n".join((page.extract_text() or "") for page in reader.pages)[:50000]
+        if len(reader.pages) > 50:
+            return None
+        parts = []
+        remaining = 50000
+        for page in reader.pages:
+            if remaining <= 0:
+                break
+            part = (page.extract_text() or "")[:remaining]
+            parts.append(part)
+            remaining -= len(part) + 1
+        text = "\n".join(parts)
         return text.strip() or None
     except Exception:
         return None
@@ -297,8 +307,15 @@ def _extract_docx_text(content: bytes) -> str | None:
         import zipfile
 
         with zipfile.ZipFile(io.BytesIO(content)) as archive:
-            with archive.open("word/document.xml") as raw:
-                xml = raw.read().decode("utf-8", errors="replace")
+            info = archive.getinfo("word/document.xml")
+            limit = 4 * 1024 * 1024
+            if info.file_size > limit:
+                return None
+            with archive.open(info) as raw:
+                data = raw.read(limit + 1)
+                if len(data) > limit:
+                    return None
+                xml = data.decode("utf-8", errors="replace")
     except Exception:
         return None
     # Keep the whitespace structure: paragraphs become line breaks, tabs stay tabs.
