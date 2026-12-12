@@ -26,6 +26,7 @@ const COLUMNS = ["Discovered", "Interested", "Preparing", "Applied", "Interview"
 export function ApplicationsPage() {
   const { toast } = useToast();
   const { t } = useI18n();
+  const [pageProgress, setPageProgress] = useState<number | undefined>(undefined);
   const [items, setItems] = useState<Application[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   // The table needs 1080px to stay readable; on a phone the board is the honest default.
@@ -47,7 +48,7 @@ export function ApplicationsPage() {
     // made every status change flash a skeleton over the whole table. The reqId
     // guard drops a stale response, so the new filter's rows replace the old ones.
     api
-      .get<Application[]>(`/api/applications${qs({ status: statusFilter })}`)
+      .pageRead<Application[]>(`/api/page-progress/applications${qs({ status: statusFilter })}`, setPageProgress)
       .then((d) => { if (my === reqId.current) setItems(d); })
       .catch((e) => { if (my === reqId.current) setError(e.message); });
   };
@@ -172,7 +173,7 @@ export function ApplicationsPage() {
         <ErrorState message={error} onRetry={load} />
       ) : items === null ? (
         <div className="space-y-3">
-          <CircularLoading label={t("Loading")} />
+          <CircularLoading label={t("Loading")} progress={pageProgress} />
           {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-20 rounded-2xl" />)}
         </div>
       ) : items.length === 0 ? (
