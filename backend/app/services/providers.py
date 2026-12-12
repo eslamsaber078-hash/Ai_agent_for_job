@@ -15,6 +15,7 @@ import contextvars
 import logging
 import re
 import time
+from threading import Lock
 import xml.etree.ElementTree as ET
 from abc import ABC, abstractmethod
 from concurrent.futures import ThreadPoolExecutor
@@ -94,6 +95,18 @@ _fetch_errors: contextvars.ContextVar[tuple[str, ...]] = contextvars.ContextVar(
 def _record_fetch_error(site: str, exc: Exception) -> None:
     """Remember that this fetch could not read a page, so the run log can say so."""
     status = f" HTTP {exc.response.status_code}" if isinstance(exc, httpx.HTTPStatusError) else ""
+    if site.startswith("linkedin:") and isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code == 429:
+        global _linkedin_retry_at
+        delay = 900.0
+        retry = exc.response.headers.get("Retry-After", "")
+        try:
+            delay = max(delay, float(retry))
+        except ValueError:
+            try:
+                delay = max(delay, (parsedate_to_datetime(retry) - datetime.now(timezone.utc)).total_seconds())
+            except (ValueError, TypeError, OverflowError):
+                pass
+        _linkedin_retry_at = max(_linkedin_retry_at, time.monotonic() + delay)
     _fetch_errors.set((*_fetch_errors.get(), f"{site} ({type(exc).__name__}{status})"))
 
 
@@ -702,6 +715,10 @@ class WorkingNomadsProvider(BaseProvider):
         return jobs
 
 
+_linkedin_lock = Lock()
+_linkedin_retry_at = 0.0
+
+
 class LinkedInProvider(BaseProvider):
     """Real jobs from LinkedIn's public guest listings (no key, no login).
 
@@ -722,17 +739,25 @@ class LinkedInProvider(BaseProvider):
     PAGE_STEP = 25
 
     def fetch(self, titles, skills, locations, remote_only):
+        global _linkedin_retry_at
         where = locations[0].strip() if locations and locations[0].strip() else "Egypt"
         jobs: list[ProviderJob] = []
         seen: set[str] = set()
         for search in search_terms(titles, skills)[: self.MAX_TERMS]:
             for page in range(self.PAGES):
-                html = _cached_get_text(
+                with _linkedin_lock:
+                    if time.monotonic() < _linkedin_retry_at:
+                        _fetch_errors.set((*_fetch_errors.get(), 'LinkedIn rate-limit cooldown'))
+                        return jobs
+                    html = _cached_get_text(
                     f"linkedin:{search}:{where}:p{page}",
                     LINKEDIN_GUEST_API,
                     params={"keywords": search, "location": where,
                             "f_TPR": "r2592000", "start": str(page * self.PAGE_STEP)},
                 )
+                    if any('HTTP 429' in e for e in _fetch_errors.get()):
+                        _linkedin_retry_at = max(_linkedin_retry_at, time.monotonic() + 900)
+                        return jobs
                 if not html:
                     break
                 cards = _parse_linkedin_cards(html)
