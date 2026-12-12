@@ -43,12 +43,13 @@ export function ApplicationsPage() {
 
   const load = () => {
     const my = ++reqId.current;
+    setPageProgress(undefined);
     setError(null);
     // Keep the rows already on screen while the fetch runs — clearing them first
     // made every status change flash a skeleton over the whole table. The reqId
     // guard drops a stale response, so the new filter's rows replace the old ones.
     api
-      .pageRead<Application[]>(`/api/page-progress/applications${qs({ status: statusFilter })}`, setPageProgress)
+      .pageRead<Application[]>(`/api/page-progress/applications${qs({ status: statusFilter })}`, (value) => { if (my === reqId.current) setPageProgress(value); })
       .then((d) => { if (my === reqId.current) setItems(d); })
       .catch((e) => { if (my === reqId.current) setError(e.message); });
   };
