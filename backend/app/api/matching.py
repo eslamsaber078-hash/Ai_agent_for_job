@@ -46,7 +46,7 @@ def list_matches(
             rows = [r for r in rows
                     if needle in (r["job"]["title"] or "").lower()
                     or needle in (r["job"]["company"] or "").lower()]
-        results = [r for r in rows if r["score"] >= min_score]
+        results = [r for r in rows if r["score"] >= min_score and r.get("eligibility") != "blocked" and r.get("trust") not in {"expired", "inactive", "demo"}]
         return {"items": decorate(db, profile, results[:limit], lang),
                 "total": len(results), "profile_empty": profile_empty}
 
