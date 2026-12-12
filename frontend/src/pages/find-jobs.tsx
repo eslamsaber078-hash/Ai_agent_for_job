@@ -68,7 +68,7 @@ export function FindJobsPage() {
   const [sites, setSites] = useState<JobSourceSite[]>([]);
   const [sitesError, setSitesError] = useState<string | null>(null);
   const [importing, setImporting] = useState<string | null>(null);
-  const [importProgress, setImportProgress] = useState<{ done: number; total: number; label: string } | null>(null);
+  const [, setImportProgress] = useState<{ done: number; total: number; label: string } | null>(null);
   // The site list is fifteen rows of bookkeeping; the jobs are why he opened this page.
   // It starts folded so the first screen holds postings, and it unfolds on its own the
   // moment an import starts so the progress bar is never hidden.
@@ -463,24 +463,6 @@ export function FindJobsPage() {
 
           {importing && !importProgress && (
             <p className="text-xs text-muted-foreground">{t("Starting the import…")}</p>
-          )}
-          {importProgress && (
-            <div className="rounded-xl border border-border/70 bg-muted/30 p-3">
-              <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
-                <span className="truncate">
-                  {t("Importing from {label} — site {done} of {total}", { label: importProgress.label, done: importProgress.done, total: importProgress.total })}
-                </span>
-                <span className="shrink-0 font-semibold text-foreground">
-                  {importProgress.total ? Math.round((importProgress.done / importProgress.total) * 100) : 0}%
-                </span>
-              </div>
-              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
-                <div
-                  className="h-full rounded-full bg-primary transition-[width] duration-300 ease-out"
-                  style={{ width: `${importProgress.total ? (importProgress.done / importProgress.total) * 100 : 0}%` }}
-                />
-              </div>
-            </div>
           )}
 
           <p className="text-[11px] leading-relaxed text-muted-foreground">
