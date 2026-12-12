@@ -74,7 +74,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
       )}
       <aside
         className={cn(
-          "fixed inset-y-0 start-0 z-50 flex w-[232px] shrink-0 flex-col border-e border-border/70 bg-secondary transition-transform duration-300 lg:sticky lg:top-0 lg:z-20 lg:h-[calc(100vh-1.5rem)] lg:rounded-s-[20px] lg:translate-x-0",
+          "fixed inset-y-0 start-0 z-50 flex w-[232px] shrink-0 flex-col border-e border-border/70 bg-secondary transition-transform duration-300 lg:sticky lg:top-0 lg:z-20 lg:h-screen lg:translate-x-0",
           // The off-screen state belongs to the mobile drawer only. Without the max-lg
           // guard it also lands on desktop, and in RTL it wins over lg:translate-x-0
           // (same specificity, later in the sheet), hiding the whole sidebar.
