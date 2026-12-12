@@ -13,7 +13,7 @@ import {
   Sparkles,
   Trash2,
 } from "lucide-react";
-import { api, AI_TIMEOUT, qs } from "@/lib/api";
+import { api, qs } from "@/lib/api";
 import { GENERATION_KINDS, type GenerationResult, type Job, type JobLite, type PreparedMaterial } from "@/lib/types";
 import { fileName, saveBlob } from "@/lib/download";
 import { MarkedText, suggestedItems } from "@/components/applications/marked-text";
@@ -40,6 +40,7 @@ export function AssistantPage() {
   const [kind, setKind] = useState("cover_letter");
   const [extraNotes, setExtraNotes] = useState("");
   const [generating, setGenerating] = useState(false);
+  const [generationProgress, setGenerationProgress] = useState<{done: number; total: number; label: string} | null>(null);
   const [result, setResult] = useState<GenerationResult | null>(null);
   const [content, setContent] = useState("");
   const [materials, setMaterials] = useState<PreparedMaterial[]>([]);
@@ -106,13 +107,16 @@ export function AssistantPage() {
       return;
     }
     setGenerating(true);
+    setGenerationProgress(null);
     const forJob = jobId;
     try {
-      const r = await api.post<GenerationResult>("/api/assistant/generate", {
+      const event = await api.postStream("/api/assistant/generate/stream", {
         job_id: forJob,
         kind,
         extra_notes: extraNotes,
-      }, { timeout: AI_TIMEOUT });
+      }, ev => { if (ev.total && typeof ev.done === "number") setGenerationProgress({done: ev.done, total: ev.total, label: t(ev.label ?? "Generating…")}); }, false);
+      if (!event.result) throw new Error("Missing generated material");
+      const r = event.result as GenerationResult;
       // The request outlives the panel it was for if he switches job mid-generation.
       if (activeJob.current !== forJob) return;
       setResult(r);
@@ -191,7 +195,7 @@ export function AssistantPage() {
 
   return (
     <div className="space-y-6">
-      {(generating || savingPdf !== null) && <FloatingLoader label={t("Generating…")} /> }
+      {(generating || savingPdf !== null) && <FloatingLoader label={t("Generating…")} progress={generating ? generationProgress : null} /> }
       <PageHeader
         eyebrow={t("Apply")}
         title={t("AI Application Assistant")}
