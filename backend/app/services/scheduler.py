@@ -122,10 +122,11 @@ def _threshold_line(db, pref, profile_id: int = 1) -> str:
     profile = db.get(UserProfile, profile_id)
     if profile is None:
         return "Minimum match score not evaluated: no profile yet."
-    hits = sum(
-        1 for job in db.query(Job).filter(Job.profile_id == profile_id, Job.is_active.is_(True)).all()
-        if compute_match(job, profile, use_ai=False)["score"] >= pref.min_match_score
-    )
+    hits = 0
+    for job in db.query(Job).filter(Job.profile_id == profile_id, Job.is_active.is_(True)).all():
+        match = compute_match(job, profile, use_ai=False)
+        if match["score"] >= pref.min_match_score and match.get("eligibility") != "blocked" and match.get("trust") not in {"expired", "inactive", "demo"}:
+            hits += 1
     return f"{hits} job{'' if hits == 1 else 's'} currently meet your minimum match score of {pref.min_match_score}."
 
 
