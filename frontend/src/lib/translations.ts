@@ -3,6 +3,7 @@
 export const AR: Record<string, string> = {  // topbar
   Workspace: "مساحة العمل",
   Dashboard: "الرئيسية",
+  "Matches": "الوظائف المطابقة",
   "AI Matches": "المطابقات بالذكاء الاصطناعي",
   "AI Assistant": "المساعد الذكي",
   "Resume & Profile": "السيرة الذاتية والملف الشخصي",
