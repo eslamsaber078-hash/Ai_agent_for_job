@@ -1,7 +1,7 @@
 name: Reliability checks
 on:
   push:
-    branches: [reliability-hardening, security-batch-2]
+    branches: [reliability-hardening, security-batch-2, security-batch-3]
   pull_request:
     branches: [main]
 permissions:
@@ -31,7 +31,9 @@ jobs:
           node-version: '22'
       - run: npm ci
       - run: npm run build
-      - run: npm audit --json | tee npm-audit.json
+      - run: |
+          set -o pipefail
+          npm audit --json | tee npm-audit.json
         continue-on-error: true
       - uses: actions/upload-artifact@v4
         with:
