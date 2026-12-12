@@ -7,6 +7,7 @@ itself stays deterministic. Scores are estimates, never guarantees.
 """
 from __future__ import annotations
 from .eligibility import assess as assess_eligibility
+from .job_trust import assess_trust
 
 import json
 import logging
@@ -912,7 +913,7 @@ def compute_match(job: Job, profile: UserProfile | None, use_ai: bool = True, la
         hard_gap=hard_gap,
         ai_enhanced=ai_enhanced,
         narrative_pending=narrative_pending,
-        **assess_eligibility(job, context['home']),
+        **(assess_eligibility(job, context['home']) | assess_trust(job)),
     )
 
 
