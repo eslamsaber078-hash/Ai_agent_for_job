@@ -236,7 +236,16 @@ export async function postStream(
   );
 }
 
+async function pageRead<T>(path: string, onProgress: (value: number) => void): Promise<T> {
+  const event = await postStream(path, undefined, ev => {
+    if (ev.total && typeof ev.done === "number") onProgress(Math.round(100 * ev.done / ev.total));
+  }, false);
+  if (event.result === undefined) throw new ApiError(0, "Missing page results");
+  return event.result as T;
+}
+
 export const api = {
+  pageRead,
   get: <T>(path: string, opts: RequestOptions = {}) => request<T>(path, {}, opts),
   post: <T>(path: string, body?: unknown, opts: RequestOptions = {}) =>
     request<T>(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) }, opts),
