@@ -302,8 +302,3 @@
 .dark .shadow-pop { box-shadow: inset 0 1px 0 rgb(255 255 255 / .07), 0 24px 48px rgb(0 0 0 / .45); }
 .stagger > * { animation: none; }
 .hover-lift:hover { transform: translateY(-1px); }
-
-/* Neutral graphite surfaces; copper is an accent, not a background tint. */
-@layer base {
- .dark { --background: 220 8% 10%; --card: 220 7% 14%; --popover: 220 7% 17%; --foreground: 220 10% 94%; --card-foreground: 220 10% 94%; --popover-foreground: 220 10% 94%; --secondary: 220 7% 17%; --secondary-foreground: 220 10% 94%; --muted: 220 7% 19%; --muted-foreground: 220 8% 70%; --accent: 220 7% 22%; --accent-foreground: 20 65% 76%; --border: 220 7% 25%; --input: 220 7% 30%; }
-}
