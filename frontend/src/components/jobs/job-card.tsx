@@ -30,17 +30,18 @@ export const JobCard = memo(function JobCard({
 }) {
   const { t, tt, lang } = useI18n();
   return (
-    <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-xl border bg-card p-4 shadow-soft transition-shadow hover:shadow-lift">
-      <div className="flex items-start justify-between gap-3">
+    <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card p-4 shadow-soft transition-[border-color,box-shadow] hover:border-primary/50 hover:shadow-lift">
+      <div className="flex items-start gap-3">
+        <div aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-muted text-base font-bold text-foreground">{(job.company || job.title || "?").trim().slice(0, 1).toUpperCase()}</div>
         <div className="min-w-0 flex-1">
           <button
             onClick={() => onOpen?.(job)}
-            className="block w-full text-start text-[15px] font-semibold leading-snug tracking-tight transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="block w-full text-start text-[15px] font-bold leading-snug tracking-tight transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             title={job.title}
           >
             <span className="line-clamp-2">{job.title}</span>
           </button>
-          <p className="mt-1.5 truncate text-[13px] text-muted-foreground" title={`${job.company} · ${job.location}`}>
+          <p className="mt-1 line-clamp-2 text-xs text-muted-foreground" title={`${job.company} · ${job.location}`}>
             {job.company}
             <span className="mx-1.5 text-muted-foreground/50">·</span>
             {job.location}
@@ -63,22 +64,22 @@ export const JobCard = memo(function JobCard({
         {!job.is_active && <Badge variant="warning" className="ms-1">{t("No longer advertised")}</Badge>}
       </p>
 
-      <p className="mt-2 line-clamp-2 break-words text-[13px] leading-relaxed text-muted-foreground">
+      <p className="mt-3 line-clamp-2 break-words text-[13px] leading-relaxed text-muted-foreground">
         {plainDescription(job.description)}
       </p>
 
-      <div className="mt-3 min-w-0">
+      <div className="mt-3 mb-3 min-w-0">
         <JobTags job={job} limit={4} />
       </div>
 
-      <p className="nums mt-3.5 flex flex-wrap items-center gap-x-1.5 text-[11px] text-muted-foreground">
+      <p className="nums mb-3 flex flex-wrap items-center gap-x-1.5 text-[11px] text-muted-foreground">
         {formatSalary(job)}
         <span className="text-muted-foreground/50">·</span>
         {postedLabel(job)}
       </p>
 
-      <div className="mt-auto flex flex-wrap items-center gap-1.5 border-t border-border/60 pt-3">
-        <Button variant="outline" size="sm" onClick={() => onOpen?.(job)}>
+      <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-border/60 pt-3">
+        <Button size="sm" onClick={() => onOpen?.(job)}>
           {t("View details")}
         </Button>
         {job.url && (
