@@ -93,7 +93,8 @@ _fetch_errors: contextvars.ContextVar[tuple[str, ...]] = contextvars.ContextVar(
 
 def _record_fetch_error(site: str, exc: Exception) -> None:
     """Remember that this fetch could not read a page, so the run log can say so."""
-    _fetch_errors.set((*_fetch_errors.get(), f"{site} ({type(exc).__name__})"))
+    status = f" HTTP {exc.response.status_code}" if isinstance(exc, httpx.HTTPStatusError) else ""
+    _fetch_errors.set((*_fetch_errors.get(), f"{site} ({type(exc).__name__}{status})"))
 
 
 def set_fetch_policy(ttl: int, fresh: bool) -> None:
@@ -1963,6 +1964,11 @@ def search_plan(db, pref=None, profile_id: int = 1) -> dict:
             "corrections": [{"typed": c.typed, "corrected": c.corrected} for c in corrections]}
 
 
+def source_key_ready(name: str) -> bool:
+    keys = {'jsearch': ('RAPIDAPI_KEY',), 'adzuna': ('ADZUNA_APP_ID', 'ADZUNA_APP_KEY'), 'jooble': ('JOOBLE_API_KEY',)}
+    return all(bool(str(getattr(config, key, '') or '').strip()) for key in keys.get(name, ()))
+
+
 def get_enabled_providers(db, requested_sources: Iterable[str] | None = None) -> list[BaseProvider]:
     sources = db.query(JobSource).filter(JobSource.enabled.is_(True)).all()
     by_name = {s.name: s for s in sources}
@@ -2180,6 +2186,8 @@ def _fetch_providers(providers: list[BaseProvider], titles: list[str], skills: l
     def call(provider: BaseProvider):
         _fetch_errors.set(())
         set_fetch_policy(provider.fetch_ttl, fresh and not provider.keep_cache_window)
+        if not source_key_ready(provider.name):
+            return [], None, ('API key required; source skipped',)
         try:
             return provider.fetch(titles, skills, locations, remote_only), None, _fetch_errors.get()
         except Exception as exc:  # noqa: BLE001 - reported per site, never fatal
