@@ -181,7 +181,8 @@ export async function postStream(
   path: string,
   body: unknown,
   onEvent: (ev: StreamEvent) => void,
-  sharedProgress = true
+  sharedProgress = true,
+  timeout?: number
 ): Promise<StreamEvent> {
   return track(
     (async () => {
@@ -191,7 +192,7 @@ export async function postStream(
           method: "POST",
           headers: { Accept: "text/event-stream" },
           body: body === undefined ? undefined : JSON.stringify(body),
-        }, 0);
+        }, 0, timeout);
         if (!res.ok) throw await readError(res);
         if (!res.body) throw new ApiError(0, "The backend sent no stream for this request.");
         const reader = res.body.getReader();
