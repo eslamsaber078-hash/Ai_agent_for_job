@@ -11,7 +11,7 @@ import { ErrorState } from "@/components/ui/error-state";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
+import { CircularLoading, Skeleton } from "@/components/ui/skeleton";
 import { Tabs } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { StatusBadge, STATUS_OPTIONS } from "@/components/jobs/status-badge";
@@ -172,6 +172,7 @@ export function ApplicationsPage() {
         <ErrorState message={error} onRetry={load} />
       ) : items === null ? (
         <div className="space-y-3">
+          <CircularLoading label={t("Loading")} />
           {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-20 rounded-2xl" />)}
         </div>
       ) : items.length === 0 ? (
