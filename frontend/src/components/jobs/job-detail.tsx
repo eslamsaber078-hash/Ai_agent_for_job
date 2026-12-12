@@ -1,3 +1,4 @@
+import { FloatingLoader } from "@/components/ui/floating-loader";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -18,7 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { ScoreBar } from "@/components/ui/progress";
-import { Spinner } from "@/components/ui/skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ApplyRoute } from "@/components/applications/apply-route";
 import { PackDialog, type Pack } from "@/components/applications/pack-dialog";
 import { AppliedMark, marksOnApply, type AppliedResult } from "./applied-mark";
@@ -157,6 +158,7 @@ export function JobDetailDialog({
       description={`${job.company} · ${job.location}${job.country && job.country !== job.location ? ", " + job.country : ""}`}
     >
       <div className="space-y-5">
+        {(savingCv || preparing) && <FloatingLoader label={t("Generating…")} />}
         <div className="flex flex-wrap items-center gap-2">
           <SourceBadge job={job} />
           {onAppliedChange && <AppliedMark job={job} onToggle={(applied) => onAppliedChange(job, applied)} />}
@@ -240,7 +242,7 @@ export function JobDetailDialog({
             </p>
           ) : match === null ? (
             <div className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
-              <Spinner className="h-4 w-4" /> {t("Calculating…")}
+              <div className="w-full space-y-2" role="status" aria-label={t("Calculating…")}><Skeleton className="h-4 w-2/3"/><Skeleton className="h-3 w-full"/><Skeleton className="h-3 w-4/5"/></div>
             </div>
           ) : (
             <div className="mt-3 space-y-3">
@@ -301,7 +303,7 @@ export function JobDetailDialog({
             <Bookmark className="h-4 w-4" /> {t("One document in Assistant")}
           </Button>
           <Button variant={job.saved ? "secondary" : "outline"} onClick={toggleSave} disabled={saving}>
-            {job.saved ? <BookmarkCheck className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : job.saved ? <BookmarkCheck className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}
             {job.saved ? t("Saved") : t("Save")}
           </Button>
           <Button variant="ghost" onClick={onClose}>
