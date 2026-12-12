@@ -1,29 +1,22 @@
-name: Adopt verified dependency manifests
+name: Dependency security verification
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [security-batch-4]
 permissions:
-  contents: write
-  actions: read
+  contents: read
 jobs:
-  adopt:
+  verify:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: candidate-dependency-manifests
-          run-id: 48986882937
-          github-token: ${{ github.token }}
-          path: frontend
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm ci && npm run build && npm audit --audit-level=moderate
-        working-directory: frontend
-      - run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add frontend/package.json frontend/package-lock.json
-          git diff --cached --quiet || git commit -m "Adopt verified zero-advisory dependency manifests"
-          git push origin HEAD:security-batch-4
+      - run: npm ci
+      - run: npm run build
+      - run: npm audit --audit-level=moderate
