@@ -32,10 +32,8 @@ export function JobDetailDialog({
   onClose,
   onChanged,
   onAppliedChange,
-  inline = false,
 }: {
   job: Job | null;
-  inline?: boolean;
   onClose: () => void;
   onChanged?: (job: Job) => void;
   /** Tick "I applied" on or off; the page owns the list state, this only reports. */
@@ -150,10 +148,15 @@ export function JobDetailDialog({
     checkApplied();
   };
 
-  const content = (
-    <>
+  return (
+    <Dialog
+      open={!!job}
+      onClose={onClose}
+      wide
+      title={job.title}
+      description={`${job.company} · ${job.location}${job.country && job.country !== job.location ? ", " + job.country : ""}`}
+    >
       <div className="space-y-5">
-
         <div className="flex flex-wrap items-center gap-2">
           <SourceBadge job={job} />
           {onAppliedChange && <AppliedMark job={job} onToggle={(applied) => onAppliedChange(job, applied)} />}
@@ -165,7 +168,7 @@ export function JobDetailDialog({
           )}
         </div>
 
-        <div className="grid grid-cols-1 gap-3 grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-xl border border-border/80 bg-muted/30 p-3">
             <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
               {t("Salary")}
@@ -205,7 +208,7 @@ export function JobDetailDialog({
 
         <section>
           <h3 className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">{t("Description")}</h3>
-          <p className="mt-2 whitespace-pre-line break-words pe-1 text-sm leading-relaxed text-foreground/90 ">
+          <p className="mt-2 whitespace-pre-line break-words pe-1 text-sm leading-relaxed text-foreground/90 sm:max-h-[280px] sm:overflow-y-auto">
             {plainDescription(job.description)}
           </p>
         </section>
@@ -308,15 +311,6 @@ export function JobDetailDialog({
       </div>
 
       <PackDialog pack={pack} onClose={() => setPack(null)} onChanged={() => onChanged?.(job)} onApplied={checkApplied} />
-    </>
+    </Dialog>
   );
-  const description = `${job.company} · ${job.location}${job.country && job.country !== job.location ? ", " + job.country : ""}`;
-  return inline ? (
-    <section className="min-w-0 rounded-xl border bg-card p-5 shadow-soft">
-      <div className="mb-5 flex items-start justify-between gap-3 border-b pb-4">
-        <div className="min-w-0"><h2 className="break-words text-xl font-semibold">{job.title}</h2><p className="mt-1 text-sm text-muted-foreground">{description}</p></div>
-        <Button variant="ghost" size="icon" onClick={onClose} aria-label={t("Close")}><X className="h-4 w-4" /></Button>
-      </div>{content}
-    </section>
-  ) : <Dialog open={!!job} onClose={onClose} wide title={job.title} description={description}>{content}</Dialog>;
 }
