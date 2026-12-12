@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 export function SavedJobsPage() {
   const { toast } = useToast();
   const { t } = useI18n();
+  const [pageProgress, setPageProgress] = useState<number | undefined>(undefined);
   const [items, setItems] = useState<SavedJob[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [q, setQ] = useState("");
@@ -29,7 +30,7 @@ export function SavedJobsPage() {
     const my = ++reqId.current;
     setError(null);
     api
-      .get<SavedJob[]>(`/api/saved-jobs${qs({ q })}`)
+      .pageRead<SavedJob[]>(`/api/page-progress/saved${qs({ q })}`, setPageProgress)
       .then((d) => { if (my === reqId.current) setItems(d); })
       .catch((e) => { if (my === reqId.current) setError(e.message); });
   };
@@ -88,7 +89,7 @@ export function SavedJobsPage() {
         <ErrorState message={error} onRetry={load} />
       ) : items === null ? (
         <div className="space-y-3">
-          <CircularLoading label={t("Loading")} />
+          <CircularLoading label={t("Loading")} progress={pageProgress} />
           {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-28 rounded-2xl" />)}
         </div>
       ) : items.length === 0 ? (
