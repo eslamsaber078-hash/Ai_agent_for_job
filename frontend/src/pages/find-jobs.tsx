@@ -317,9 +317,8 @@ export function FindJobsPage() {
   const showImport = importOpen || importing !== null || importLog.length > 0;
 
   return (
-    <div className="animate-fade-in space-y-5">
+    <div className="space-y-4">
       <PageHeader
-        eyebrow={t("Job database")}
         title={t("Find Jobs")}
         description={
           total === null
@@ -356,10 +355,10 @@ export function FindJobsPage() {
       />
 
       <Card>
-        <CardHeader className="flex-row flex-wrap items-start justify-between gap-3 space-y-0 pb-4">
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0 p-3">
           <div className="min-w-0 space-y-1.5">
             <CardTitle>{t("Import jobs")}</CardTitle>
-            <CardDescription>
+            <CardDescription className={showImport ? "" : "hidden"}>
               {showImport
                 ? t("Press a site to import it alone, or a region button to import every site covering that region. The number is how many live postings that site has given you so far.")
                 : t("{n} sites to pull from — press a region to import it all at once, or open the list to choose a single site", { n: sites.length || "…" })}
@@ -518,7 +517,7 @@ export function FindJobsPage() {
       </Card>
 
       <Card>
-        <CardContent className="space-y-4 p-4 sm:p-5">
+        <CardContent className="space-y-3 p-3 sm:p-4">
           {/* Every field is labelled above itself, so the card needs no title row of its
               own — that line only pushed the jobs another screen further down. */}
           <h2 className="sr-only">{t("Filters")}</h2>
