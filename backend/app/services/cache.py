@@ -19,7 +19,7 @@ _generation = 0
 _global_epoch = 0
 _owner_generation: dict[int, int] = {}
 _entries: "OrderedDict[tuple, tuple[float, int, object]]" = OrderedDict()
-_compute_locks: dict[tuple, threading.Lock] = {}
+_compute_locks = [threading.RLock() for _ in range(64)]
 
 
 def invalidate(profile_id: int | None = None) -> None:
@@ -63,9 +63,7 @@ def cached(profile_id: int, kind: str, ttl: float, produce):
         value = _fresh(key, profile_id)
         if value is not None:
             return value
-        gate = _compute_locks.get(key)
-        if gate is None:
-            gate = _compute_locks[key] = threading.Lock()
+        gate = _compute_locks[hash(key) % len(_compute_locks)]
     with gate:
         with _lock:
             value = _fresh(key, profile_id)
