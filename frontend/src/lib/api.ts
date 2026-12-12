@@ -171,6 +171,7 @@ export interface StreamEvent {
   message?: string;
   run_id?: number;
   jobs_found?: number;
+  result?: unknown;
 }
 
 /** POST to an SSE endpoint: `onEvent` fires for every progress event, the shared top
@@ -179,7 +180,8 @@ export interface StreamEvent {
 export async function postStream(
   path: string,
   body: unknown,
-  onEvent: (ev: StreamEvent) => void
+  onEvent: (ev: StreamEvent) => void,
+  sharedProgress = true
 ): Promise<StreamEvent> {
   return track(
     (async () => {
@@ -218,7 +220,7 @@ export async function postStream(
             if (ev.type === "error") throw new ApiError(500, ev.message || "The import failed.");
             if (ev.type === "done") return ev;
             if (ev.type === "progress") {
-              if (ev.total && typeof ev.done === "number") {
+              if (sharedProgress && ev.total && typeof ev.done === "number") {
                 setTask({ done: ev.done ?? 0, total: ev.total, label: ev.label ?? "" });
                 taskStarted = true;
               }
