@@ -177,6 +177,9 @@ class WriteThrottle:
 
         client = scope.get("client")
         key = client[0] if client else "unknown"
+        # Streamed reads have their own bucket, separate from actual writes.
+        if path.startswith("/api/page-progress/") or path == "/api/jobs/list/stream":
+            key += ":page-read"
         now = time.monotonic()
         cutoff = now - self.WINDOW_SECONDS
         with self._lock:
