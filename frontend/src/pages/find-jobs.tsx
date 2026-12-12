@@ -22,6 +22,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
+import { JobCard } from "@/components/jobs/job-card";
 import { JobDetailDialog } from "@/components/jobs/job-detail";
 import { useAppliedMark } from "@/components/jobs/applied-mark";
 import { useToast } from "@/context/toast";
@@ -72,7 +73,6 @@ export function FindJobsPage() {
   // It starts folded so the first screen holds postings, and it unfolds on its own the
   // moment an import starts so the progress bar is never hidden.
   const [importOpen, setImportOpen] = useState(false);
-  const [advanced, setAdvanced] = useState(false);
   const [importLog, setImportLog] = useState<string[]>([]);
   const [showStale, setShowStale] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -314,11 +314,12 @@ export function FindJobsPage() {
 
   // Open by press, open while a pull is running, and open right after one so the
   // import log he just earned is not folded away behind the button that made it.
-  const showImport = importOpen || importing !== null;
+  const showImport = importOpen || importing !== null || importLog.length > 0;
 
   return (
     <div className="animate-fade-in space-y-5">
       <PageHeader
+        eyebrow={t("Job database")}
         title={t("Find Jobs")}
         description={
           total === null
@@ -354,11 +355,11 @@ export function FindJobsPage() {
         }
       />
 
-      <Card className="shadow-none">
-        <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 p-3">
+      <Card>
+        <CardHeader className="flex-row flex-wrap items-start justify-between gap-3 space-y-0 pb-4">
           <div className="min-w-0 space-y-1.5">
             <CardTitle>{t("Import jobs")}</CardTitle>
-            <CardDescription className={showImport ? "" : "hidden"}>
+            <CardDescription>
               {showImport
                 ? t("Press a site to import it alone, or a region button to import every site covering that region. The number is how many live postings that site has given you so far.")
                 : t("{n} sites to pull from — press a region to import it all at once, or open the list to choose a single site", { n: sites.length || "…" })}
@@ -517,46 +518,45 @@ export function FindJobsPage() {
       </Card>
 
       <Card>
-        <CardContent className="space-y-3 p-3">
+        <CardContent className="space-y-4 p-4 sm:p-5">
           {/* Every field is labelled above itself, so the card needs no title row of its
               own — that line only pushed the jobs another screen further down. */}
           <h2 className="sr-only">{t("Filters")}</h2>
-          <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <label className="sm:col-span-2 block">
               <FilterLabel>{t("Search")}</FilterLabel>
               <Input placeholder={t("Title, company or description…")} value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
             </label>
-            <Button variant="outline" onClick={() => setAdvanced(v => !v)} aria-expanded={advanced}>{t("Filters")} <ChevronDown className={cn("h-4 w-4", advanced && "rotate-180")} /></Button>
-            <label className={advanced ? "block" : "hidden"}>
+            <label className="block">
               <FilterLabel>{t("Skill")}</FilterLabel>
               <Input placeholder={t("e.g. Flutter")} value={skill} onChange={(e) => { setSkill(e.target.value); setPage(1); }} />
             </label>
-            <label className={advanced ? "block" : "hidden"}>
+            <label className="block">
               <FilterLabel>{t("Location")}</FilterLabel>
               <Input placeholder={t("e.g. Cairo, Remote")} value={location} onChange={(e) => { setLocation(e.target.value); setPage(1); }} />
             </label>
-            <label className={advanced ? "block" : "hidden"}>
+            <label className="block">
               <FilterLabel>{t("Level")}</FilterLabel>
               <Select value={level} onChange={(e) => { setLevel(e.target.value); setPage(1); }}>
                 <option value="">{t("All levels")}</option>
                 {filters.levels.map((l) => <option key={l} value={l}>{tt(l)}</option>)}
               </Select>
             </label>
-            <label className={advanced ? "block" : "hidden"}>
+            <label className="block">
               <FilterLabel>{t("Employment type")}</FilterLabel>
               <Select value={empType} onChange={(e) => { setEmpType(e.target.value); setPage(1); }}>
                 <option value="">{t("All types")}</option>
                 {filters.employment_types.map((et) => <option key={et} value={et}>{employmentTypeLabel(et, t, lang)}</option>)}
               </Select>
             </label>
-            <label className={advanced ? "block" : "hidden"}>
+            <label className="block">
               <FilterLabel>{t("Source")}</FilterLabel>
               <Select value={source} onChange={(e) => { setSource(e.target.value); setPage(1); }}>
                 <option value="">{t("All sources")}</option>
                 {filters.sources.map((s) => <option key={s} value={s}>{sourceLabel(s)}</option>)}
               </Select>
             </label>
-            <label className={advanced ? "block" : "hidden"}>
+            <label className="block">
               <FilterLabel>{t("Work mode")}</FilterLabel>
               <Select value={remote} onChange={(e) => { setRemote(e.target.value); setPage(1); }}>
                 <option value="">{t("Onsite & remote")}</option>
@@ -564,7 +564,7 @@ export function FindJobsPage() {
                 <option value="false">{t("Onsite only")}</option>
               </Select>
             </label>
-            <label className={advanced ? "block" : "hidden"}>
+            <label className="block">
               <FilterLabel>{t("Sort by")}</FilterLabel>
               <Select value={sort} onChange={(e) => { setSort(e.target.value); setPage(1); }}>
                 {SORTS.map((s) => <option key={s.value} value={s.value}>{t(s.label)}</option>)}
@@ -631,25 +631,19 @@ export function FindJobsPage() {
         />
       ) : (
         <>
-          <div className="grid items-start gap-4 lg:grid-cols-[minmax(240px,2fr)_minmax(0,3fr)]">
-            <div className="overflow-hidden rounded-xl border bg-card">
-              {items.map(job => (
-                <div key={job.id} className={cn("border-b p-3 last:border-0 hover:bg-muted/40", selected?.id === job.id && "bg-accent/70 border-s-2 border-s-primary")}>
-                  <button type="button" onClick={() => openJob(job)} className="block w-full text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                    <span className="block break-words text-sm font-semibold">{job.title}</span>
-                    <span className="mt-1 block break-words text-xs text-muted-foreground">{job.company} · {job.location}</span>
-                    <span className="mt-2 block text-xs text-muted-foreground">{sourceLabel(job.source)} {job.remote ? " · " + t("Remote") : ""}</span>
-                  </button>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    <Button size="sm" variant="ghost" disabled={savingIds.has(job.id)} onClick={() => toggleSave(job)}>{job.saved ? t("Saved") : t("Save")}</Button>
-                    {!job.application_status && <Button size="sm" variant="ghost" disabled={trackingIds.has(job.id)} onClick={() => track(job)}>{t("Track")}</Button>}
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div className="min-w-0 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
-              {selected ? <JobDetailDialog key={selected.id} inline job={selected} onClose={() => setSelected(null)} onChanged={refreshJob} onAppliedChange={setApplied} /> : <div className="rounded-xl border bg-card p-8 text-center text-sm text-muted-foreground">{t("View details")}</div>}
-            </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {items.map((job) => (
+              <JobCard
+                key={job.id}
+                job={job}
+                onSave={toggleSave}
+                onOpen={openJob}
+                onTrack={track}
+                onAppliedChange={setApplied}
+                saving={savingIds.has(job.id)}
+                tracking={trackingIds.has(job.id)}
+              />
+            ))}
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/70 bg-card/60 px-4 py-3">
@@ -674,6 +668,12 @@ export function FindJobsPage() {
         </>
       )}
 
+      <JobDetailDialog
+        job={selected}
+        onClose={() => setSelected(null)}
+        onChanged={refreshJob}
+        onAppliedChange={setApplied}
+      />
     </div>
   );
 }
