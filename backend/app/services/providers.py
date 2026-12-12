@@ -15,6 +15,7 @@ import contextvars
 import logging
 import re
 import time
+from threading import Lock
 import xml.etree.ElementTree as ET
 from abc import ABC, abstractmethod
 from concurrent.futures import ThreadPoolExecutor
@@ -702,6 +703,11 @@ class WorkingNomadsProvider(BaseProvider):
         return jobs
 
 
+_linkedin_lock = Lock()
+_linkedin_retry_at = 0.0
+_import_age = contextvars.ContextVar("import_age", default=DEFAULT_JOB_MAX_AGE_DAYS)
+
+
 class LinkedInProvider(BaseProvider):
     """Real jobs from LinkedIn's public guest listings (no key, no login).
 
@@ -722,17 +728,26 @@ class LinkedInProvider(BaseProvider):
     PAGE_STEP = 25
 
     def fetch(self, titles, skills, locations, remote_only):
+        global _linkedin_retry_at
+        age = _import_age.get()
         where = locations[0].strip() if locations and locations[0].strip() else "Egypt"
         jobs: list[ProviderJob] = []
         seen: set[str] = set()
         for search in search_terms(titles, skills)[: self.MAX_TERMS]:
             for page in range(self.PAGES):
-                html = _cached_get_text(
-                    f"linkedin:{search}:{where}:p{page}",
+                with _linkedin_lock:
+                    if time.monotonic() < _linkedin_retry_at:
+                        _fetch_errors.set((*_fetch_errors.get(), "LinkedIn rate-limit cooldown"))
+                        return jobs
+                    html = _cached_get_text(
+                    f"linkedin:{search}:{where}:p{page}:age{age}",
                     LINKEDIN_GUEST_API,
                     params={"keywords": search, "location": where,
-                            "f_TPR": "r2592000", "start": str(page * self.PAGE_STEP)},
+                            "f_TPR": f"r{age * 86400}", "start": str(page * self.PAGE_STEP)},
                 )
+                    if any("HTTP 429" in e for e in _fetch_errors.get()):
+                        _linkedin_retry_at = time.monotonic() + 900
+                        return jobs
                 if not html:
                     break
                 cards = _parse_linkedin_cards(html)
@@ -2258,6 +2273,7 @@ def run_discovery(db, titles: list[str], skills: list[str], locations: list[str]
     expired_total = 0
     updated_total = 0
     now = datetime.now(timezone.utc)
+    _import_age.set(max_age_days)
     answers = _fetch_providers(providers, search_titles, skills, locations, remote_only, fresh)
     for done, (provider, (found, failure, page_errors)) in enumerate(zip(providers, answers), start=1):
         try:
