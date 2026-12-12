@@ -64,9 +64,7 @@
     --radius: 0.875rem;
     /* The wash behind every page. Two barely-there lights, so a large empty area is a
        surface instead of a hole; both sit under the cards and never tint text. */
-    --page-wash:
-      radial-gradient(1100px 520px at 85% -8%, hsl(220 40% 70% / 0.16), transparent 70%),
-      radial-gradient(900px 480px at 8% 0%, hsl(160 30% 60% / 0.10), transparent 65%);
+    --page-wash: none;
   }
 
   .dark {
@@ -90,9 +88,7 @@
     --border: 224 14% 20%;
     --input: 224 14% 24%;
     --ring: 220 25% 90%;
-    --page-wash:
-      radial-gradient(1100px 520px at 85% -8%, hsl(220 60% 60% / 0.10), transparent 70%),
-      radial-gradient(900px 480px at 8% 0%, hsl(160 45% 45% / 0.07), transparent 65%);
+    --page-wash: none;
   }
 }
 
@@ -272,3 +268,37 @@
   background: hsl(var(--muted-foreground) / 0.42);
   background-clip: content-box;
 }
+
+/* Studio V6: warm surfaces and restrained elevation. */
+@layer base {
+  :root {
+    --background: 40 16% 92%; --foreground: 42 7% 15%;
+    --card: 40 33% 98%; --card-foreground: 42 7% 15%;
+    --popover: 40 33% 98%; --popover-foreground: 42 7% 15%;
+    --primary: 17 54% 42%; --primary-foreground: 0 0% 100%;
+    --secondary: 36 24% 93%; --secondary-foreground: 42 7% 15%;
+    --muted: 36 24% 93%; --muted-foreground: 35 8% 39%;
+    --accent: 28 35% 91%; --accent-foreground: 17 54% 34%;
+    --border: 35 20% 86%; --input: 35 20% 82%; --ring: 17 54% 42%;
+    --radius: .75rem; --page-wash: none;
+  }
+  .dark {
+    --background: 30 6% 12%; --foreground: 40 20% 94%;
+    --card: 36 6% 16%; --card-foreground: 40 20% 94%;
+    --popover: 36 6% 18%; --popover-foreground: 40 20% 94%;
+    --primary: 17 54% 42%; --primary-foreground: 0 0% 100%;
+    --secondary: 30 8% 21%; --secondary-foreground: 40 20% 94%;
+    --muted: 30 8% 21%; --muted-foreground: 35 12% 70%;
+    --accent: 23 18% 24%; --accent-foreground: 20 65% 76%;
+    --border: 35 8% 26%; --input: 35 8% 30%; --ring: 20 65% 76%; --page-wash: none;
+  }
+  body { background-image: none; }
+}
+.shadow-soft { box-shadow: 0 1px 3px rgb(48 37 28 / .07), 0 5px 14px rgb(48 37 28 / .055); }
+.shadow-lift { box-shadow: 0 2px 5px rgb(48 37 28 / .08), 0 12px 26px rgb(48 37 28 / .10); }
+.shadow-pop { box-shadow: 0 4px 10px rgb(48 37 28 / .09), 0 24px 48px rgb(48 37 28 / .15); }
+.dark .shadow-soft { box-shadow: inset 0 1px 0 rgb(255 255 255 / .05), 0 3px 12px rgb(0 0 0 / .22); }
+.dark .shadow-lift { box-shadow: inset 0 1px 0 rgb(255 255 255 / .06), 0 10px 25px rgb(0 0 0 / .32); }
+.dark .shadow-pop { box-shadow: inset 0 1px 0 rgb(255 255 255 / .07), 0 24px 48px rgb(0 0 0 / .45); }
+.stagger > * { animation: none; }
+.hover-lift:hover { transform: translateY(-1px); }

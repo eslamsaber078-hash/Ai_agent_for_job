@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  Bot,
+  FileText,
   Bookmark,
   BookmarkCheck,
   ExternalLink,
@@ -286,7 +286,7 @@ export function JobDetailDialog({
 
         <div className="flex flex-wrap items-center gap-2 border-t border-border/70 pt-5">
           <Button onClick={prepare} disabled={preparing}>
-            <Bot className="h-4 w-4" /> {preparing ? t("Writing your pack…") : t("Prepare the application pack")}
+            <FileText className="h-4 w-4" /> {preparing ? t("Writing your pack…") : t("Prepare the application pack")}
           </Button>
           <Button variant="outline" onClick={downloadCv} disabled={savingCv}>
             {savingCv ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />}

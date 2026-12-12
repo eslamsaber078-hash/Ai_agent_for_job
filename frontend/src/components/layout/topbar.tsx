@@ -9,10 +9,10 @@ import { cn } from "@/lib/utils";
 const PAGE_LABELS: Record<string, string> = {
   "/": "Dashboard",
   "/jobs": "Find Jobs",
-  "/matches": "AI Matches",
+  "/matches": "Matches",
   "/saved": "Saved Jobs",
   "/applications": "Applications Desk",
-  "/assistant": "AI Assistant",
+  "/assistant": "Assistant",
   "/profile": "Resume & Profile",
   "/automation": "Automation",
 };
@@ -59,7 +59,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
   }, []);
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-border/60 bg-background/75 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-30 lg:top-3 lg:rounded-se-[20px] flex h-16 shrink-0 items-center gap-3 border-b border-border/60 bg-card px-4 sm:px-6 lg:px-8">
       <button
         className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground lg:hidden"
         onClick={onMenu}
@@ -75,7 +75,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
 
       <div
         className={cn(
-          "hidden h-8 items-center gap-2 rounded-full border border-border/70 bg-card/70 px-3 text-xs font-medium text-muted-foreground sm:inline-flex",
+          "hidden h-8 items-center gap-2 rounded-md bg-muted/50 px-3 text-xs font-medium text-muted-foreground sm:inline-flex",
           backendOk === false && "border-red-500/25 bg-red-500/5 text-red-600 dark:text-red-400"
         )}
         title={backendOk === null ? t("Checking the backend") : backendOk ? t("Backend connected") : t("Backend offline — check your connection")}
