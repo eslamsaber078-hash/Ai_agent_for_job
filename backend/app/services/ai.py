@@ -24,16 +24,17 @@ GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:ge
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 
 # Once Gemini's free daily quota is exhausted, stop asking it (each retry costs
-# ~10s of waiting) and let the backup provider answer until the next restart.
+# ~10s of waiting) and let the backup provider answer until the cooldown expires.
 _gemini_quota_exhausted = False
 
 # A hung Gemini endpoint used to cost 60s per attempt (three attempts per call), so
 # one prepared application could sit for ten minutes. Timeouts are treated as an
-# outage: two in a row switch to the backup provider until the next restart.
+# outage: two in a row switch to the backup provider until the cooldown expires.
 _gemini_failures = 0
 _GEMINI_FAILURES_BEFORE_FALLBACK = 2
 _GEMINI_TIMEOUT_SECONDS = 20
 _gemini_unreachable = False
+_gemini_retry_at = 0.0
 
 
 def openai_available() -> bool:
@@ -58,7 +59,7 @@ def _get_client():
         try:
             from openai import OpenAI
 
-            _client = OpenAI(api_key=OPENAI_API_KEY)
+            _client = OpenAI(api_key=OPENAI_API_KEY, timeout=25.0, max_retries=0)
         except Exception as exc:  # noqa: BLE001
             log.warning("OpenAI client init failed: %s", type(exc).__name__)
     return _client
@@ -84,7 +85,10 @@ def _openai_chat(messages: list[dict], temperature: float, json_mode: bool) -> s
 
 
 def _gemini_chat(system: str, user: str, temperature: float, json_mode: bool) -> str | None:
-    global _gemini_failures, _gemini_quota_exhausted, _gemini_unreachable
+    global _gemini_failures, _gemini_quota_exhausted, _gemini_unreachable, _gemini_retry_at
+    if (_gemini_quota_exhausted or _gemini_unreachable) and time.monotonic() >= _gemini_retry_at:
+        _gemini_quota_exhausted = _gemini_unreachable = False
+        _gemini_failures = 0
     if not gemini_available() or _gemini_quota_exhausted or _gemini_unreachable:
         return None
     # Older free models (2.5/2.0-flash) were retired by Google and answer 404;
@@ -113,14 +117,16 @@ def _gemini_chat(system: str, user: str, temperature: float, json_mode: bool) ->
                 _gemini_failures += 1
                 if _gemini_failures >= _GEMINI_FAILURES_BEFORE_FALLBACK:
                     _gemini_unreachable = True
-                    log.warning("Gemini stopped answering; the backup provider takes over until the next restart")
+                    _gemini_retry_at = time.monotonic() + 300
+                    log.warning("Gemini stopped answering; the backup provider takes over until the cooldown expires")
                 return None
             if resp.status_code in (429, 503):
                 if "quota" in (resp.text or "").lower():
                     # The free daily quota is gone (not a transient overload): no
                     # retry can help, so hand over to the backup provider.
-                    log.warning("Gemini's free daily quota is exhausted; the backup provider takes over until the next restart")
+                    log.warning("Gemini's free daily quota is exhausted; the backup provider takes over until the cooldown expires")
                     _gemini_quota_exhausted = True
+                    _gemini_retry_at = time.monotonic() + 3600
                     return None
                 # The free tier is often overloaded; Google asks callers to retry.
                 log.warning("Gemini %s is overloaded (HTTP %s), retrying", model, resp.status_code)
@@ -150,7 +156,8 @@ def _gemini_chat(system: str, user: str, temperature: float, json_mode: bool) ->
     _gemini_failures += 1
     if _gemini_failures >= _GEMINI_FAILURES_BEFORE_FALLBACK:
         _gemini_unreachable = True
-        log.warning("Gemini stopped answering; the backup provider takes over until the next restart")
+        _gemini_retry_at = time.monotonic() + 300
+        log.warning("Gemini stopped answering; the backup provider takes over until the cooldown expires")
     return None
 
 
