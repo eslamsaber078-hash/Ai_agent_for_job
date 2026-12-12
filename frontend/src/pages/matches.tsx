@@ -67,10 +67,11 @@ export function MatchesPage() {
 
   const load = () => {
     const my = ++reqId.current;
+    setPageProgress(undefined);
     setLoading(true);
     setError(null);
     api
-      .pageRead<MatchList>(`/api/page-progress/matches${qs({ min_score: minScore, limit: 100, q, lang })}`, setPageProgress)
+      .pageRead<MatchList>(`/api/page-progress/matches${qs({ min_score: minScore, limit: 100, q, lang })}`, (value) => { if (my === reqId.current) setPageProgress(value); })
       .then((d) => { if (my === reqId.current) setData(d); })
       .catch((e) => { if (my === reqId.current) setError(e.message); })
       .finally(() => { if (my === reqId.current) setLoading(false); });
