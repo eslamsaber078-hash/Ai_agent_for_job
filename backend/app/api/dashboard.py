@@ -55,7 +55,7 @@ def stats(db: Session = Depends(get_db), profile: UserProfile = Depends(get_curr
     for row in rows:
         if row["score"] >= 70:
             high_match_jobs += 1
-    for row in rows[:6]:
+    for row in [r for r in rows if r['score'] > 0][:6]:
         best_matches.append(dict(
             job_id=row["job_id"], title=row["job"]["title"], company=row["job"]["company"],
             location=row["job"]["location"], remote=row["job"]["remote"], score=row["score"],

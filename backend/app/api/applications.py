@@ -198,7 +198,7 @@ def material_pdf(app_id: int, kind: str, marked: bool = Query(True),
         if not _claim_generation(profile.id):
             raise HTTPException(status_code=409, detail='Generation already running')
         try:
-            content = cv_for_pdf(app.job, profile, marked=marked)
+            content = cv_for_pdf(app.job, profile, marked=marked, allow_ai=False)
         finally:
             _release_generation(profile.id)
         name_line = True

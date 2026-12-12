@@ -694,7 +694,7 @@ def _cv_pack(job: Job, f: dict, marked: bool, ai_text: str | None = None) -> str
     return body if marked else unmark_suggestions(body)
 
 
-def cv_for_pdf(job: Job, profile: UserProfile | None, marked: bool = True) -> str:
+def cv_for_pdf(job: Job, profile: UserProfile | None, marked: bool = True, *, allow_ai: bool = True) -> str:
     """The CV text the PDF is built from — never the checklist meant for his eyes.
 
     ``marked`` (the default) is the copy he reviews before sending: the ad's missing
@@ -702,7 +702,7 @@ def cv_for_pdf(job: Job, profile: UserProfile | None, marked: bool = True) -> st
     suggestions. ``marked=False`` is the copy for an employer: the same text without
     the brackets, the legend or the review notes.
     """
-    return _cv_pack(job, _facts(job, profile), marked)
+    return _cv_pack(job, _facts(job, profile), marked, ai_text=None if allow_ai else '')
 
 
 def _questions(job: Job, f: dict) -> str:

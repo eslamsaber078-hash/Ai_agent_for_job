@@ -33,7 +33,7 @@ _SQL_SORTS = {
 
 @router.get("/jobs", response_model=JobPage)
 def list_jobs(
-    q: str = "",
+    q: str = Query("", max_length=300),
     skill: str = "",
     location: str = "",
     level: str = "",
@@ -51,7 +51,7 @@ def list_jobs(
 
 @router.post("/jobs/list/stream")
 def list_jobs_stream(
-    q: str = "",
+    q: str = Query("", max_length=300),
     skill: str = "",
     location: str = "",
     level: str = "",
@@ -274,9 +274,10 @@ def refresh_jobs_stream(sources: list[str] | None = None, region: str | None = N
     each site actually finishes, so the UI can show a real "site x of N" percentage."""
     sites = resolve_sources(db, sources, profile.id, region=region)
 
+    owner = profile.id
     def runner(session, run_sites, on_progress):
         run = run_search_now(session, trigger="manual", sources=run_sites,
-                             on_progress=on_progress, profile_id=profile.id)
+                             on_progress=on_progress, profile_id=owner)
         if run.status == "failed":
             message = run.error or "Import failed"
             if message.endswith(EMPTY_SEARCH_ERROR):
@@ -373,7 +374,7 @@ def unmark_applied(job_id: int, db: Session = Depends(get_db), profile: UserProf
 
 
 @router.get("/saved-jobs", response_model=list[SavedJobOut])
-def list_saved_jobs(q: str = "", db: Session = Depends(get_db), profile: UserProfile = Depends(get_current_profile)):
+def list_saved_jobs(q: str = Query("", max_length=300), db: Session = Depends(get_db), profile: UserProfile = Depends(get_current_profile)):
     query = (
         db.query(SavedJob)
         .join(Job, SavedJob.job_id == Job.id)
@@ -393,7 +394,7 @@ def list_saved_jobs(q: str = "", db: Session = Depends(get_db), profile: UserPro
 
 
 @router.post("/page-progress/{page_name}")
-def page_progress(page_name: str, q: str = "", status: str = "",
+def page_progress(page_name: str, q: str = Query("", max_length=300), status: str = "",
                   min_score: int = Query(0, ge=0, le=100),
                   limit: int = Query(50, ge=1, le=200),
                   lang: str = Query("en", pattern="^(en|ar)$"),

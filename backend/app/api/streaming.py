@@ -40,7 +40,12 @@ def stream_run(sites: list[str], runner, *, read_only=False) -> StreamingRespons
     queue: deque = deque(maxlen=256)
     final: dict = {}
 
+    cancelled = threading.Event()
+    deadline = time.monotonic() + (120 if read_only else 600)
+
     def on_progress(done, total, name, label, line):
+        if read_only and (cancelled.is_set() or time.monotonic() >= deadline):
+            raise RuntimeError('Read cancelled')
         queue.append({
             "type": "progress", "done": done, "total": total,
             "name": name, "label": label, "line": line,
@@ -72,8 +77,17 @@ def stream_run(sites: list[str], runner, *, read_only=False) -> StreamingRespons
         raise
 
     def gen():
+        try:
+            yield from events()
+        finally:
+            cancelled.set()
+
+    def events():
         last_heartbeat = time.monotonic()
         while True:
+            if time.monotonic() >= deadline:
+                yield _sse_payload({"type": "error", "message": "Operation timed out", "status": 504})
+                return
             if time.monotonic() - last_heartbeat >= 10:
                 yield ': heartbeat\n\n'
                 last_heartbeat = time.monotonic()

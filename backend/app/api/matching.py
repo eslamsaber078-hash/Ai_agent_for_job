@@ -24,7 +24,7 @@ def match_job(job_id: int, db: Session = Depends(get_db),
 def list_matches(
     min_score: int = Query(0, ge=0, le=100),
     limit: int = Query(50, ge=1, le=200),
-    q: str = "",
+    q: str = Query("", max_length=300),
     db: Session = Depends(get_db),
     profile: UserProfile = Depends(get_current_profile),
     lang: str = Query("en", pattern="^(en|ar)$"),
@@ -36,7 +36,7 @@ def list_matches(
     # query, which cache entries would only crowd out, so those run fresh.
     profile_empty = not any([
         profile.skills, profile.experiences, profile.projects,
-        profile.desired_titles, profile.summary,
+        profile.desired_titles, profile.summary, profile.resume_text,
     ])
 
     def build():
