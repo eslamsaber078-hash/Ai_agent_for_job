@@ -187,6 +187,7 @@ export async function postStream(
   return track(
     (async () => {
       let taskStarted = false;
+      let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
       try {
         const res = await fetchJson(path, {
           method: "POST",
@@ -195,11 +196,16 @@ export async function postStream(
         }, 0, timeout);
         if (!res.ok) throw await readError(res);
         if (!res.body) throw new ApiError(0, "The backend sent no stream for this request.");
-        const reader = res.body.getReader();
+        reader = res.body.getReader();
         const decoder = new TextDecoder();
         let buffer = "";
         for (;;) {
-          const { done, value } = await reader.read();
+          const activeReader = reader;
+          let timer: ReturnType<typeof setTimeout> | undefined;
+          const { done, value } = await Promise.race([
+            activeReader.read(),
+            new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new ApiError(0, "The stream stopped responding. Please retry.")), 45000); }),
+          ]).finally(() => clearTimeout(timer));
           if (done) break;
           buffer += decoder.decode(value, { stream: true });
           let sep: number;
@@ -231,6 +237,7 @@ export async function postStream(
         }
         throw new ApiError(0, "The stream ended before the import finished.");
       } finally {
+        if (reader) void reader.cancel().catch(() => {});
         if (taskStarted) setTask(null);
       }
     })()
