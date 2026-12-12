@@ -8,7 +8,7 @@ import { Button, buttonClassName } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
+import { CircularLoading, Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/layout/page-header";
 import { AppliedMark, marksOnApply, useAppliedMark } from "@/components/jobs/applied-mark";
 import { JobDetailDialog } from "@/components/jobs/job-detail";
@@ -88,6 +88,7 @@ export function SavedJobsPage() {
         <ErrorState message={error} onRetry={load} />
       ) : items === null ? (
         <div className="space-y-3">
+          <CircularLoading label={t("Loading")} />
           {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-28 rounded-2xl" />)}
         </div>
       ) : items.length === 0 ? (
