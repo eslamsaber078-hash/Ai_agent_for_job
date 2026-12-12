@@ -34,7 +34,7 @@ def _rank(db, profile: UserProfile, lang: str) -> list[dict]:
         match["posted_ts"] = job.posted_date.timestamp() if job.posted_date else 0
         rows.append(match)
     # Best fit first; inside the same score the freshest posting wins.
-    rows.sort(key=lambda r: (r.get("eligibility") != "blocked", r["score"], r["posted_ts"]), reverse=True)
+    rows.sort(key=lambda r: (r.get("eligibility") != "blocked" and r.get("trust") not in {"expired", "inactive", "demo"}, r["score"], r["posted_ts"]), reverse=True)
     return rows
 
 
