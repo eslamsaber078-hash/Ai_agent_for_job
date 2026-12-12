@@ -30,7 +30,7 @@ export const JobCard = memo(function JobCard({
 }) {
   const { t, tt, lang } = useI18n();
   return (
-    <article className="hover-lift group flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-border/80 bg-card p-5 shadow-soft hover:border-foreground/25 hover:shadow-lift">
+    <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-xl border bg-card p-4 shadow-soft transition-shadow hover:shadow-lift">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <button
@@ -63,7 +63,7 @@ export const JobCard = memo(function JobCard({
         {!job.is_active && <Badge variant="warning" className="ms-1">{t("No longer advertised")}</Badge>}
       </p>
 
-      <p className="mt-3 line-clamp-2 break-words text-[13px] leading-relaxed text-muted-foreground">
+      <p className="mt-2 line-clamp-2 break-words text-[13px] leading-relaxed text-muted-foreground">
         {plainDescription(job.description)}
       </p>
 
@@ -77,7 +77,7 @@ export const JobCard = memo(function JobCard({
         {postedLabel(job)}
       </p>
 
-      <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-border/60 pt-4">
+      <div className="mt-auto flex flex-wrap items-center gap-1.5 border-t border-border/60 pt-3">
         <Button variant="outline" size="sm" onClick={() => onOpen?.(job)}>
           {t("View details")}
         </Button>
