@@ -16,13 +16,14 @@ from ..database import SessionLocal
 
 log = logging.getLogger(__name__)
 _slots = threading.BoundedSemaphore(4)
+_read_slots = threading.BoundedSemaphore(2)
 
 
 def _sse_payload(obj: dict) -> str:
     return f"data: {json.dumps(obj)}\n\n"
 
 
-def stream_run(sites: list[str], runner) -> StreamingResponse:
+def stream_run(sites: list[str], runner, *, read_only=False) -> StreamingResponse:
     """Run `runner(session, sites, on_progress)` in a worker thread and stream events.
 
     `runner` must call `on_progress(done, total, name, label, line)` once per finished
@@ -33,9 +34,10 @@ def stream_run(sites: list[str], runner) -> StreamingResponse:
     from under a running `db.commit()` and lose the sites already fetched. Shutting the
     browser now stops the pictures, not the import.
     """
-    if not _slots.acquire(blocking=False):
+    slots = _read_slots if read_only else _slots
+    if not slots.acquire(blocking=False):
         raise HTTPException(status_code=503, detail='Server is busy, retry shortly')
-    queue: deque = deque()
+    queue: deque = deque(maxlen=256)
     final: dict = {}
 
     def on_progress(done, total, name, label, line):
@@ -60,10 +62,14 @@ def stream_run(sites: list[str], runner) -> StreamingResponse:
                 if session is not None:
                     session.close()
             finally:
-                _slots.release()
+                slots.release()
                 queue.append(None)  # sentinel: the run is over, whatever happened
 
-    threading.Thread(target=worker, daemon=True).start()
+    try:
+        threading.Thread(target=worker, daemon=True).start()
+    except Exception:
+        slots.release()
+        raise
 
     def gen():
         last_heartbeat = time.monotonic()
