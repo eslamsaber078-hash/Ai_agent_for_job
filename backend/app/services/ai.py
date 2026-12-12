@@ -221,7 +221,8 @@ def chat_json(system: str, user: str, temperature: float = 0.4) -> dict | None:
     if raw is None:
         return None
     try:
-        return json.loads(raw)
+        parsed = json.loads(raw)
+        return parsed if isinstance(parsed, dict) else None
     except Exception as exc:  # noqa: BLE001
         log.warning("AI reply was not valid JSON (%s)", type(exc).__name__)
         return None
