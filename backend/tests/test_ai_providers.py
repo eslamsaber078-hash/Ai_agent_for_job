@@ -223,14 +223,16 @@ def test_gemini_network_failures_switch_to_the_backup(monkeypatch):
     assert calls["n"] == 2
 
 
-def test_gemini_is_skipped_for_the_rest_of_the_day_after_its_quota_is_exhausted(monkeypatch):
+def test_gemini_quota_cooldown_and_recovery(monkeypatch):
     # When the daily quota is gone, retrying Gemini only wastes ~10s per call.
-    # One quota answer must switch the app to the backup provider for good.
+    # One quota answer must switch to the backup until cooldown expires.
     from app.services import ai as ai_mod
 
     monkeypatch.setattr(ai_mod, "_gemini_quota_exhausted", False)
     monkeypatch.setattr(ai_mod, "_gemini_unreachable", False)
     monkeypatch.setattr(ai_mod, "_gemini_failures", 0)
+    monkeypatch.setattr(ai_mod, "_gemini_retry_at", 0.0)
+    clock = [100.0]
     calls = {"n": 0}
 
     class QuotaOut:
@@ -243,10 +245,13 @@ def test_gemini_is_skipped_for_the_rest_of_the_day_after_its_quota_is_exhausted(
 
     monkeypatch.setattr(ai_mod, "GEMINI_API_KEY", "test-key")
     monkeypatch.setattr(ai_mod, "GEMINI_MODEL", "gemini-3.8-flash")
-    monkeypatch.setattr(ai_mod, "time", type("T", (), {"sleep": lambda *a: None, "monotonic": lambda *a: 100.0})())
+    monkeypatch.setattr(ai_mod, "time", type("T", (), {"sleep": lambda *a: None, "monotonic": lambda *a: clock[0]})())
     monkeypatch.setattr(ai_mod.httpx, "post", fake_post)
     assert ai_mod._gemini_chat("s", "u", 0.4, json_mode=False) is None
     assert calls["n"] == 1
     # The next call answers from the backup without touching Gemini at all
     assert ai_mod._gemini_chat("s", "u", 0.4, json_mode=False) is None
     assert calls["n"] == 1
+    clock[0] += 3601
+    assert ai_mod._gemini_chat("s", "u", 0.4, json_mode=False) is None
+    assert calls["n"] == 2
