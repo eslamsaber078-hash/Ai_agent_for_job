@@ -94,10 +94,13 @@ def test_docx_resume_is_read_as_text(client):
 
 
 def test_fake_docx_does_not_crash(client):
+    original = client.post("/api/profile/resume", files={"file": ("cv.txt", b"Flutter developer", "text/plain")})
+    assert original.status_code == 200
     r = client.post("/api/profile/resume", files={"file": ("cv.docx", b"not a zip at all", "application/octet-stream")})
-    assert r.status_code == 200
-    assert r.json()["resume_filename"] == "cv.docx"
-    assert r.json()["resume_text"] is None
+    assert r.status_code == 422
+    profile = client.get("/api/profile")
+    assert profile.status_code == 200
+    assert profile.json()["resume_text"] == "Flutter developer"
 
 
 def test_a_binary_doc_renamed_to_docx_gets_a_clear_convert_message(client):

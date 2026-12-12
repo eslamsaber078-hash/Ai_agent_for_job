@@ -1,3 +1,4 @@
+import { openJobLink } from "@/lib/safe-link";
 import { useEffect, useRef, useState } from "react";
 import { FileText, ExternalLink, ListChecks, Pencil, Plus, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -246,7 +247,7 @@ export function ApplicationsPage() {
                     <td className="px-3 py-4">
                       <div className="flex justify-end gap-0.5">
                         {a.job.url && (
-                          <Button size="icon" variant="ghost" className="h-8 w-8" title={t("Open job posting")} onClick={() => window.open(a.job.url, "_blank", "noopener")}>
+                          <Button size="icon" variant="ghost" className="h-8 w-8" title={t("Open job posting")} onClick={() => openJobLink(a.job.url)}>
                             <ExternalLink className="h-4 w-4" />
                           </Button>
                         )}

@@ -51,7 +51,6 @@ function TermEditor({ label, hint, values, onChange, placeholder }: {
   label: string; hint: string; values: string[]; onChange: (v: string[]) => void; placeholder: string;
 }) {
   const { t } = useI18n();
-  const [pageProgress, setPageProgress] = useState<number | undefined>(undefined);
   const [draft, setDraft] = useState("");
 
   const add = (raw: string) => {
@@ -161,6 +160,7 @@ function SearchPlanPreview({ plan, inherited }: { plan: SearchPlan; inherited: b
 }
 
 export function AutomationPage() {
+  const [pageProgress, setPageProgress] = useState<number | undefined>(undefined);
   const { toast } = useToast();
   const { t } = useI18n();
   const [prefs, setPrefs] = useState<SearchPrefs | null>(null);

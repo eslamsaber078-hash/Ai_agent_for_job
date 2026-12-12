@@ -1,3 +1,4 @@
+import { openJobLink } from "@/lib/safe-link";
 import { memo } from "react";
 import { Bookmark, BookmarkCheck, ExternalLink, Loader2 } from "lucide-react";
 import { type Job } from "@/lib/types";
@@ -89,7 +90,7 @@ export const JobCard = memo(function JobCard({
             variant="outline"
             size="sm"
             onClick={() => {
-              window.open(job.url, "_blank", "noopener");
+              openJobLink(job.url);
               // Opening the ad to apply is the moment he means to be checked off;
               // a tracked-but-not-applied entry moves up, nothing else changes.
               if (onAppliedChange && marksOnApply(job)) onAppliedChange(job, true);

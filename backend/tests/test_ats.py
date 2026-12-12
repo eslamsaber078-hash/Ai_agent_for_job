@@ -92,7 +92,9 @@ def test_the_report_block_is_cut_from_both_pdf_copies():
            "WHAT THIS AD ASKS FOR THAT YOUR CV DOES NOT SHOW YET\n- REST APIs")
     for copy in (review_copy(doc), unmark_suggestions(doc)):
         assert "ATS READINESS CHECK" not in copy
-        assert "REST APIs" in copy
+        assert "Flutter" in copy
+    assert "REST APIs" in review_copy(doc)
+    assert "REST APIs" not in unmark_suggestions(doc)
 
 
 def test_a_degree_on_his_profile_survives_a_draft_that_dropped_it():

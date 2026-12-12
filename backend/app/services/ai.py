@@ -60,7 +60,7 @@ def _get_client():
 
             _client = OpenAI(api_key=OPENAI_API_KEY)
         except Exception as exc:  # noqa: BLE001
-            log.warning("OpenAI client init failed: %s", exc)
+            log.warning("OpenAI client init failed: %s", type(exc).__name__)
     return _client
 
 
@@ -79,7 +79,7 @@ def _openai_chat(messages: list[dict], temperature: float, json_mode: bool) -> s
         resp = client.chat.completions.create(**kwargs)
         return resp.choices[0].message.content
     except Exception as exc:  # noqa: BLE001
-        log.warning("OpenAI call failed (%s), falling through to the next provider", exc)
+        log.warning("OpenAI call failed (%s), falling through to the next provider", type(exc).__name__)
         return None
 
 
@@ -109,7 +109,7 @@ def _gemini_chat(system: str, user: str, temperature: float, json_mode: bool) ->
                     timeout=_GEMINI_TIMEOUT_SECONDS,
                 )
             except Exception as exc:  # noqa: BLE001
-                log.warning("Gemini call failed on %s (%s)", model, exc)
+                log.warning("Gemini call failed on %s (%s)", model, type(exc).__name__)
                 _gemini_failures += 1
                 if _gemini_failures >= _GEMINI_FAILURES_BEFORE_FALLBACK:
                     _gemini_unreachable = True
@@ -127,8 +127,8 @@ def _gemini_chat(system: str, user: str, temperature: float, json_mode: bool) ->
                 time.sleep(1.5 * (attempt + 1))
                 continue
             if resp.status_code != 200:
-                log.warning("Gemini call failed on %s (HTTP %s: %s)",
-                            model, resp.status_code, resp.text[:200])
+                log.warning("Gemini call failed on %s (HTTP %s)",
+                            model, resp.status_code)
                 break
             try:
                 payload = resp.json()
@@ -180,15 +180,15 @@ def _groq_chat(system: str, user: str, temperature: float, json_mode: bool) -> s
             except Exception as exc:  # noqa: BLE001
                 # A timeout/connection error hits every model on this endpoint, so
                 # waiting on the rest only delays the template fallback.
-                log.warning("Groq call failed on %s (%s)", model, exc)
+                log.warning("Groq call failed on %s (%s)", model, type(exc).__name__)
                 return None
             if resp.status_code in (429, 503):
                 log.warning("Groq %s is overloaded (HTTP %s), retrying", model, resp.status_code)
                 time.sleep(1.5 * (attempt + 1))
                 continue
             if resp.status_code != 200:
-                log.warning("Groq call failed on %s (HTTP %s: %s)",
-                            model, resp.status_code, resp.text[:200])
+                log.warning("Groq call failed on %s (HTTP %s)",
+                            model, resp.status_code)
                 break
             try:
                 text = resp.json()["choices"][0]["message"]["content"]
@@ -223,7 +223,7 @@ def chat_json(system: str, user: str, temperature: float = 0.4) -> dict | None:
     try:
         return json.loads(raw)
     except Exception as exc:  # noqa: BLE001
-        log.warning("AI reply was not valid JSON (%s)", exc)
+        log.warning("AI reply was not valid JSON (%s)", type(exc).__name__)
         return None
 
 

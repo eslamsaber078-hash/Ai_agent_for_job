@@ -247,6 +247,18 @@ def health():
     )
 
 
+
+@app.get("/api/ready", include_in_schema=False)
+def readiness():
+    from sqlalchemy import text
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+        return {"status": "ready"}
+    except Exception:
+        return JSONResponse(status_code=503, content={"status": "not_ready"})
+
+
 # When the frontend has been built (frontend/dist), the backend serves it on the
 # same origin — one service runs the whole app in production. The app uses
 # HashRouter, so every page lives under /#/ and index.html is the only entry.
@@ -271,3 +283,4 @@ class CachedStaticFiles(StaticFiles):
 FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 if FRONTEND_DIST.is_dir():
     app.mount("/", CachedStaticFiles(directory=FRONTEND_DIST, html=True), name="frontend")
+

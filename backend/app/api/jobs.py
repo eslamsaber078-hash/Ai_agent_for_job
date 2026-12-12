@@ -71,7 +71,7 @@ def list_jobs_stream(
             on_progress(done, total, "jobs", label, "")
         result = _list_jobs(session, owner, q, skill, location, level, emp_type, source, remote, include_stale, sort, page, page_size, progress=progress)
         return {"type": "done", "result": result.model_dump(mode="json")}
-    return stream_run([], runner)
+    return stream_run([], runner, read_only=True)
 
 
 def _list_jobs(db, profile_id, q, skill, location, level, emp_type, source, remote, include_stale, sort, page, page_size, progress=lambda *args: None):
@@ -432,4 +432,4 @@ def page_progress(page_name: str, q: str = "", status: str = "",
         payload = jsonable_encoder(result)
         emit(3, 3, page_name, "Response prepared", "")
         return {"type": "done", "result": payload}
-    return stream_run([], runner)
+    return stream_run([], runner, read_only=True)

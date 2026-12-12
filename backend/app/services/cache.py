@@ -16,33 +16,32 @@ MAX_ENTRIES = 32
 
 _lock = threading.Lock()
 _generation = 0
+_global_epoch = 0
 _owner_generation: dict[int, int] = {}
 _entries: "OrderedDict[tuple, tuple[float, int, object]]" = OrderedDict()
-_compute_locks: dict[tuple, threading.Lock] = {}
+_compute_locks = [threading.RLock() for _ in range(64)]
 
 
 def invalidate(profile_id: int | None = None) -> None:
     """Forget cached reads for one owner, or for everyone."""
-    global _generation
+    global _generation, _global_epoch
     with _lock:
         _generation += 1
         if profile_id is None:
             _entries.clear()
             _owner_generation.clear()
-            _compute_locks.clear()
+            _global_epoch = _generation
             return
         _owner_generation[profile_id] = _generation
         for key in [k for k in _entries if k[0] == profile_id]:
             del _entries[key]
         # Idle gates are worth nothing once the owner's values are gone; a busy one is
         # left alone so the thread already waiting on it is not split in two.
-        for key in [k for k, gate in _compute_locks.items()
-                    if k[0] == profile_id and not gate.locked()]:
-            del _compute_locks[key]
+        # Keep gates stable for waiting callers.
 
 
 def _stamp(profile_id: int) -> int:
-    return _owner_generation.get(profile_id, 0)
+    return max(_global_epoch, _owner_generation.get(profile_id, 0))
 
 
 def _fresh(key: tuple, profile_id: int):
@@ -64,9 +63,7 @@ def cached(profile_id: int, kind: str, ttl: float, produce):
         value = _fresh(key, profile_id)
         if value is not None:
             return value
-        gate = _compute_locks.get(key)
-        if gate is None:
-            gate = _compute_locks[key] = threading.Lock()
+        gate = _compute_locks[hash(profile_id) % len(_compute_locks)]
     with gate:
         with _lock:
             value = _fresh(key, profile_id)

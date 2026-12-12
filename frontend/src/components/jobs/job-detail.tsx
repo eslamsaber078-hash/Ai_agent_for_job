@@ -1,3 +1,4 @@
+import { openJobLink } from "@/lib/safe-link";
 import { FloatingLoader } from "@/components/ui/floating-loader";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -145,7 +146,7 @@ export function JobDetailDialog({
     if (onAppliedChange && marksOnApply(job)) onAppliedChange(job, true);
   };
   const openAd = () => {
-    window.open(job.url, "_blank", "noopener");
+    openJobLink(job.url);
     checkApplied();
   };
 

@@ -51,7 +51,7 @@ def stats(db: Session = Depends(get_db), profile: UserProfile = Depends(get_curr
 
     high_match_jobs = 0
     best_matches = []
-    rows = ranked(db, profile)
+    rows = [r for r in ranked(db, profile) if r.get('eligibility') != 'blocked' and r.get('trust') not in {'expired', 'inactive', 'demo'}]
     for row in rows:
         if row["score"] >= 70:
             high_match_jobs += 1

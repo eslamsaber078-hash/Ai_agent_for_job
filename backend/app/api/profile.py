@@ -1,3 +1,4 @@
+import math
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
@@ -36,6 +37,8 @@ def update_profile(data: ProfileIn, db: Session = Depends(get_db), profile: User
 
 @router.put("/skills", response_model=ProfileOut)
 def replace_skills(skills: list[dict], db: Session = Depends(get_db), profile: UserProfile = Depends(get_current_profile)):
+    if len(skills) > 200:
+        raise HTTPException(status_code=422, detail="Too many entries (maximum 200)")
     for s in profile.skills:
         db.delete(s)
     for item in skills:
@@ -49,7 +52,7 @@ def replace_skills(skills: list[dict], db: Session = Depends(get_db), profile: U
             raise HTTPException(status_code=422, detail="Skill name cannot be empty")
         if not 1 <= level <= 5:
             raise HTTPException(status_code=422, detail=f"Skill level for '{name}' must be between 1 and 5")
-        if years is not None and (not isinstance(years, (int, float)) or isinstance(years, bool) or years < 0 or years > 60):
+        if years is not None and (not isinstance(years, (int, float)) or isinstance(years, bool) or not math.isfinite(years) or years < 0 or years > 60):
             raise HTTPException(status_code=422, detail="Skill years must be a number between 0 and 60")
         db.add(Skill(profile_id=profile.id, name=name, level=level, years=years))
     db.commit()
@@ -96,6 +99,8 @@ def _date_str(value) -> str | None:
 
 @router.put("/experiences", response_model=ProfileOut)
 def replace_experiences(items: list[dict], db: Session = Depends(get_db), profile: UserProfile = Depends(get_current_profile)):
+    if len(items) > 200:
+        raise HTTPException(status_code=422, detail="Too many entries (maximum 200)")
     for e in profile.experiences:
         db.delete(e)
     for item in items:
@@ -106,7 +111,7 @@ def replace_experiences(items: list[dict], db: Session = Depends(get_db), profil
             location=str(item.get("location", ""))[:200],
             start_date=_date_str(item.get("start_date")),
             end_date=_date_str(item.get("end_date")),
-            current=bool(item.get("current", False)),
+            current=item.get("current", False) is True,
             description=str(item.get("description", ""))[:5000],
         ))
     db.commit()
@@ -116,6 +121,8 @@ def replace_experiences(items: list[dict], db: Session = Depends(get_db), profil
 
 @router.put("/education", response_model=ProfileOut)
 def replace_education(items: list[dict], db: Session = Depends(get_db), profile: UserProfile = Depends(get_current_profile)):
+    if len(items) > 200:
+        raise HTTPException(status_code=422, detail="Too many entries (maximum 200)")
     for e in profile.education:
         db.delete(e)
     for item in items:
@@ -135,6 +142,8 @@ def replace_education(items: list[dict], db: Session = Depends(get_db), profile:
 
 @router.put("/projects", response_model=ProfileOut)
 def replace_projects(items: list[dict], db: Session = Depends(get_db), profile: UserProfile = Depends(get_current_profile)):
+    if len(items) > 200:
+        raise HTTPException(status_code=422, detail="Too many entries (maximum 200)")
     for p in profile.projects:
         db.delete(p)
     for item in items:
@@ -153,6 +162,7 @@ def replace_projects(items: list[dict], db: Session = Depends(get_db), profile: 
 @router.post("/resume", response_model=ProfileOut)
 async def upload_resume(file: UploadFile = File(...), db: Session = Depends(get_db), profile: UserProfile = Depends(get_current_profile)):
     import os
+    from starlette.concurrency import run_in_threadpool
 
     ext = os.path.splitext(file.filename or "")[1].lower()
     if ext not in ALLOWED_RESUME_TYPES:
@@ -166,10 +176,10 @@ async def upload_resume(file: UploadFile = File(...), db: Session = Depends(get_
     if ext in (".txt", ".md"):
         profile.resume_text = content.decode("utf-8", errors="replace")[:50000]
     elif ext == ".pdf":
-        profile.resume_text = _extract_pdf_text(content)
+        profile.resume_text = await run_in_threadpool(_extract_pdf_text, content)
     elif ext == ".docx":
         try:
-            profile.resume_text = _extract_docx_text(content)
+            profile.resume_text = await run_in_threadpool(_extract_docx_text, content)
         except ValueError:
             raise HTTPException(status_code=422,
                                 detail="This file is in the old .doc format. Open it in Word, "
@@ -178,6 +188,8 @@ async def upload_resume(file: UploadFile = File(...), db: Session = Depends(get_
         raise HTTPException(status_code=422,
                             detail="The old .doc format cannot be read safely. Open the file in "
                                    "Word, choose Save As → .docx (or PDF), then upload again.")
+    if not (profile.resume_text or "").strip():
+        raise HTTPException(status_code=422, detail="Resume is unreadable or exceeds processing limits.")
     profile.resume_filename = file.filename[:300]
     db.commit()
     db.refresh(profile)
@@ -275,7 +287,17 @@ def _extract_pdf_text(content: bytes) -> str | None:
 
         from pypdf import PdfReader
         reader = PdfReader(io.BytesIO(content))
-        text = "\n".join((page.extract_text() or "") for page in reader.pages)[:50000]
+        if len(reader.pages) > 50:
+            return None
+        parts = []
+        remaining = 50000
+        for page in reader.pages:
+            if remaining <= 0:
+                break
+            part = (page.extract_text() or "")[:remaining]
+            parts.append(part)
+            remaining -= len(part) + 1
+        text = "\n".join(parts)
         return text.strip() or None
     except Exception:
         return None
@@ -297,8 +319,15 @@ def _extract_docx_text(content: bytes) -> str | None:
         import zipfile
 
         with zipfile.ZipFile(io.BytesIO(content)) as archive:
-            with archive.open("word/document.xml") as raw:
-                xml = raw.read().decode("utf-8", errors="replace")
+            info = archive.getinfo("word/document.xml")
+            limit = 4 * 1024 * 1024
+            if info.file_size > limit:
+                return None
+            with archive.open(info) as raw:
+                data = raw.read(limit + 1)
+                if len(data) > limit:
+                    return None
+                xml = data.decode("utf-8", errors="replace")
     except Exception:
         return None
     # Keep the whitespace structure: paragraphs become line breaks, tabs stay tabs.

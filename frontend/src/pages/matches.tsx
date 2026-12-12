@@ -1,3 +1,4 @@
+import { openJobLink } from "@/lib/safe-link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Bot, CheckCircle2, ExternalLink, Radar, Sparkles, XCircle } from "lucide-react";
@@ -222,10 +223,9 @@ export function MatchesPage() {
               <div className="flex shrink-0 flex-row gap-2 sm:flex-col sm:items-end">
                 {m.job?.url && (
                   <Button size="sm" onClick={() => {
-                    window.open(m.job!.url, "_blank", "noopener");
+                    openJobLink(m.job!.url);
                     // Same deal as the cards: opening the ad is him applying. The row
                     // shows no tick, the server keeps it for wherever the ad appears.
-                    setApplied({ id: m.job_id }, true);
                   }}>
                     {t("Apply")} <ExternalLink className="h-3.5 w-3.5" />
                   </Button>
@@ -286,8 +286,7 @@ export function MatchesPage() {
             <div className="flex flex-wrap gap-2 border-t border-border/70 pt-4">
               {detail.job?.url && (
                 <Button onClick={() => {
-                  window.open(detail.job!.url, "_blank", "noopener");
-                  setApplied({ id: detail.job_id }, true);
+                  openJobLink(detail.job!.url);
                 }}>
                   {t("Apply on {board}", { board: sourceLabel(detail.job.source) })} <ExternalLink className="h-4 w-4" />
                 </Button>

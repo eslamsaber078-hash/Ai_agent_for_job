@@ -9,7 +9,7 @@ import { useI18n } from "@/context/i18n";
 const BEFORE_APPLY = new Set<string | null>([null, "Discovered", "Interested", "Preparing"]);
 
 /** Whether pressing the ad's apply route should check this posting off. */
-export const marksOnApply = (job: Job) => BEFORE_APPLY.has(job.application_status ?? null);
+export const marksOnApply = (_job: Job) => false;
 
 /** The three fields the tick moves on a job, and nothing else. */
 type AppliedPatch = Pick<Job, "application_status" | "application_id" | "application_docs">;
