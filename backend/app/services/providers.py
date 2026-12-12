@@ -2240,6 +2240,7 @@ def run_discovery(db, titles: list[str], skills: list[str], locations: list[str]
             + ". The search uses the corrected term; the text you saved is unchanged."
         )
     total_new = 0
+    successful_sources = 0
     now = datetime.now(timezone.utc)
     answers = _fetch_providers(providers, search_titles, skills, locations, remote_only, fresh)
     for done, (provider, (found, failure, page_errors)) in enumerate(zip(providers, answers), start=1):
@@ -2272,15 +2273,19 @@ def run_discovery(db, titles: list[str], skills: list[str], locations: list[str]
                     line += f", {len(dead)} skipped as no longer live"
                 if dated:
                     line += f" ({dated} of them dated so they age out of your lists)"
+            if fetched or not page_errors:
+                successful_sources += 1
             log_lines.append(line)
         except Exception as exc:  # noqa: BLE001
             db.rollback()  # a failed provider must not poison the shared session
             log.exception("Provider %s failed", provider.name)
-            line = f"{provider.label}: ERROR - {type(exc).__name__}: {exc}"
+            line = f"{provider.label}: ERROR - source could not be processed"
             log_lines.append(line)
         if on_progress is not None:
             on_progress(done, len(providers), provider.name, provider.label, line)
     set_fetch_policy(FETCH_CACHE_TTL_SECONDS, False)
+    if not successful_sources:
+        raise RuntimeError('No job source completed successfully. Please retry.')
     hidden = hide_stale_jobs(db, max_age_days, profile_id=profile_id)
     if hidden:
         log_lines.append(
