@@ -274,9 +274,10 @@ def refresh_jobs_stream(sources: list[str] | None = None, region: str | None = N
     each site actually finishes, so the UI can show a real "site x of N" percentage."""
     sites = resolve_sources(db, sources, profile.id, region=region)
 
+    owner = profile.id
     def runner(session, run_sites, on_progress):
         run = run_search_now(session, trigger="manual", sources=run_sites,
-                             on_progress=on_progress, profile_id=profile.id)
+                             on_progress=on_progress, profile_id=owner)
         if run.status == "failed":
             message = run.error or "Import failed"
             if message.endswith(EMPTY_SEARCH_ERROR):
