@@ -805,7 +805,7 @@ def compute_match(job: Job, profile: UserProfile | None, use_ai: bool = True, la
     credit for it, so the number reads as confirmed fit rather than polite filler.
     """
     if profile is None:
-        return _empty_match(job, lang)
+        return _empty_match(job, lang) | assess_eligibility(job, getattr(profile, 'country', '') if profile else '')
     if not any([profile.skills, profile.experiences, profile.projects,
                 profile.desired_titles, profile.summary, profile.resume_text]):
         return _empty_match(job, lang)
