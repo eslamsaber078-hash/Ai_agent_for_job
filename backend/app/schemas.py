@@ -223,6 +223,7 @@ class MatchResult(BaseModel):
     eligibility: Literal['review', 'blocked'] = 'review'
     eligibility_reasons: list[str] = []
     trust: str = 'unverified'
+    trust_reasons: list[str] = []
     job_id: int
     score: int
     estimate: bool = True
