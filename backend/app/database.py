@@ -43,6 +43,7 @@ else:
                            pool_timeout=20, pool_pre_ping=True, pool_recycle=300,
                            connect_args={
                                "connect_timeout": 10,
+                               "options": "-c statement_timeout=60000 -c lock_timeout=10000",
                                "keepalives": 1,
                                "keepalives_idle": 30,
                                "keepalives_interval": 10,
