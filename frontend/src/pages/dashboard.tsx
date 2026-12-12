@@ -59,14 +59,14 @@ function StatCard({
   return (
     <Link
       to={to}
-      className="hover-lift group flex flex-col gap-3 rounded-2xl border border-border/60 bg-card p-4 shadow-soft hover:shadow-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="group flex flex-col gap-2 border-b border-e border-border/70 p-4 transition-colors hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted/70 text-muted-foreground transition-colors duration-200 group-hover:bg-primary/10 group-hover:text-primary">
         <Icon className="h-4 w-4" />
       </span>
       <span>
         <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-muted-foreground">{label}</p>
-        <p className="nums mt-1 text-[26px] font-bold leading-none tracking-tight">{value}</p>
+        <p className="nums mt-1 text-[32px] font-semibold leading-none tracking-tight">{value}</p>
       </span>
     </Link>
   );
@@ -128,7 +128,7 @@ export function DashboardPage() {
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">{today}</p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-[26px]">
+          <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-[36px]">
             {hello}
           </h1>
           <p className="mt-1.5 text-sm text-muted-foreground">
@@ -160,7 +160,7 @@ export function DashboardPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 overflow-hidden rounded-xl border bg-muted/50 md:grid-cols-3 xl:grid-cols-6">
         <StatCard icon={Search} label={t("Jobs discovered")} value={stats.total_jobs} to="/jobs" />
         <StatCard icon={Award} label={t("Matches 70+")} value={stats.high_match_jobs} to="/matches" />
         <StatCard icon={Bookmark} label={t("Saved jobs")} value={stats.saved_jobs} to="/saved" />
@@ -192,12 +192,12 @@ export function DashboardPage() {
                 {t("Complete your profile to see your best matches.")}
               </p>
             ) : (
-              <div className="space-y-2">
+              <div className="divide-y divide-border/70">
                 {stats.best_matches.map((m, index) => (
                   <Link
                     key={m.job_id}
                     to="/matches"
-                    className="group flex items-center gap-3 rounded-xl border border-transparent p-2.5 transition-colors hover:border-border hover:bg-muted/40"
+                    className="group flex items-center gap-3 px-2 py-4 transition-colors hover:bg-muted/40"
                   >
                     <span className="w-5 shrink-0 text-center text-xs font-semibold tabular-nums text-muted-foreground/70">
                       {index + 1}
@@ -242,7 +242,7 @@ export function DashboardPage() {
                     <span className="relative h-2 overflow-hidden rounded-full bg-muted/80">
                       <span
                         className={cn("absolute inset-y-0 start-0 rounded-full transition-[width] duration-500 ease-smooth", d.bar)}
-                        style={{ width: `${Math.max(4, (d.count / chartMax) * 100)}%` }}
+                        style={{ width: `${(d.count / chartMax) * 100}%` }}
                       />
                     </span>
                     <span className="text-end text-xs font-semibold tabular-nums text-muted-foreground">{d.count}</span>
