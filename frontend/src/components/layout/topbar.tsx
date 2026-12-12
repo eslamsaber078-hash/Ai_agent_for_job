@@ -9,10 +9,10 @@ import { cn } from "@/lib/utils";
 const PAGE_LABELS: Record<string, string> = {
   "/": "Dashboard",
   "/jobs": "Find Jobs",
-  "/matches": "AI Matches",
+  "/matches": "Matches",
   "/saved": "Saved Jobs",
   "/applications": "Applications Desk",
-  "/assistant": "AI Assistant",
+  "/assistant": "Assistant",
   "/profile": "Resume & Profile",
   "/automation": "Automation",
 };
