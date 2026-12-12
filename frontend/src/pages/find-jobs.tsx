@@ -68,7 +68,7 @@ export function FindJobsPage() {
   const [sites, setSites] = useState<JobSourceSite[]>([]);
   const [sitesError, setSitesError] = useState<string | null>(null);
   const [importing, setImporting] = useState<string | null>(null);
-  const [, setImportProgress] = useState<{ done: number; total: number; label: string } | null>(null);
+  const [importProgress, setImportProgress] = useState<{ done: number; total: number; label: string } | null>(null);
   // The site list is fifteen rows of bookkeeping; the jobs are why he opened this page.
   // It starts folded so the first screen holds postings, and it unfolds on its own the
   // moment an import starts so the progress bar is never hidden.
