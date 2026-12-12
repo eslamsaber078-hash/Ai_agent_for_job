@@ -1,0 +1,30 @@
+name: Dependency upgrade compatibility
+on:
+  push:
+    branches: [security-batch-4]
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm install react-router-dom@7.18.7
+      - run: npm install -D vite@8.4.2 @vitejs/plugin-react@latest
+      - run: npm audit fix
+      - run: npm run build
+      - run: npm audit --audit-level=moderate
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: candidate-dependency-manifests
+          path: |
+            frontend/package.json
+            frontend/package-lock.json
