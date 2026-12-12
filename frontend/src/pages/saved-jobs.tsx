@@ -28,9 +28,10 @@ export function SavedJobsPage() {
 
   const load = () => {
     const my = ++reqId.current;
+    setPageProgress(undefined);
     setError(null);
     api
-      .pageRead<SavedJob[]>(`/api/page-progress/saved${qs({ q })}`, setPageProgress)
+      .pageRead<SavedJob[]>(`/api/page-progress/saved${qs({ q })}`, (value) => { if (my === reqId.current) setPageProgress(value); })
       .then((d) => { if (my === reqId.current) setItems(d); })
       .catch((e) => { if (my === reqId.current) setError(e.message); });
   };
