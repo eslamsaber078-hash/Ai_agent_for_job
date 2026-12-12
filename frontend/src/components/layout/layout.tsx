@@ -23,7 +23,7 @@ export function Layout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { pathname } = useLocation();
   return (
-    <div className="flex min-h-screen lg:m-3 lg:min-h-[calc(100vh-1.5rem)] lg:rounded-[20px] lg:border lg:bg-card lg:shadow-lift">
+    <div className="flex min-h-screen lg:m-3 lg:min-h-[calc(100vh-1.5rem)] lg:rounded-[20px] lg:border lg:bg-background lg:shadow-lift">
       <TopProgress />
       <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       <div className="flex min-w-0 flex-1 flex-col">
