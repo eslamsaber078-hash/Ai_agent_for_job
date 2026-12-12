@@ -143,3 +143,13 @@ def test_the_matches_page_is_built_once_until_the_owner_writes(client, monkeypat
     assert client.put("/api/profile/skills", json=[dict(name="Cooking", level=5)]).status_code == 200
     client.get("/api/matches?limit=50")
     assert len(calls) == 2
+
+
+def test_global_invalidation_during_compute_does_not_recache_stale_value():
+    from app.services import cache
+    cache.clear()
+    def produce():
+        cache.invalidate()
+        return "old"
+    assert cache.cached(987, "race", 60, produce) == "old"
+    assert cache.cached(987, "race", 60, lambda: "new") == "new"
