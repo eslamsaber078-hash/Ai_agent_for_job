@@ -10,7 +10,7 @@ import {
   SearchX,
   X,
 } from "lucide-react";
-import { api, qs } from "@/lib/api";
+import { ApiError, api, qs } from "@/lib/api";
 import { employmentTypeLabel } from "@/lib/employment-type";
 import { type Job, type JobPage, type JobSourceSite, sourceLabel } from "@/lib/types";
 import { useI18n } from "@/context/i18n";
@@ -85,6 +85,7 @@ export function FindJobsPage() {
   const [trackingIds, setTrackingIds] = useState<Set<number>>(new Set());
   const trackingRef = useRef<Set<number>>(new Set());
   const reqId = useRef(0);
+  const preferLegacyNextLoad = useRef(false);
   const progressThrottle = useRef(0);
 
   const [q, setQ] = useState("");
@@ -98,19 +99,42 @@ export function FindJobsPage() {
   const [page, setPage] = useState(1);
   const [pageSize] = useState(24);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (preferLegacy = false) => {
     const my = ++reqId.current;
+    const legacy = preferLegacy || preferLegacyNextLoad.current;
+    preferLegacyNextLoad.current = false;
     setLoading(true);
     setLoadProgress(undefined);
     setError(null);
+    const query = qs({ q, skill, location, level, emp_type: empType, source, remote: remote === "" ? undefined : remote === "true", include_stale: showStale || undefined, sort, page: 1, page_size: pageSize });
+    const readLegacy = () => api.get<JobPage>(`/api/jobs${query}`, { retries: 0 });
     try {
-      const event = await api.postStream(`/api/jobs/list/stream${qs({ q, skill, location, level, emp_type: empType, source, remote: remote === "" ? undefined : remote === "true", include_stale: showStale || undefined, sort, page: 1, page_size: pageSize })}`, undefined, (ev) => {
-        if (my === reqId.current && ev.total && typeof ev.done === "number") {
-          setLoadProgress(Math.round(ev.done / ev.total * 100));
+      let result: JobPage;
+      if (legacy) {
+        // The pre-streaming endpoint is the existing read path used by pagination.
+        // After an import, read the committed rows without allocating a second SSE worker.
+        result = await readLegacy();
+      } else {
+        try {
+          const event = await api.postStream(`/api/jobs/list/stream${query}`, undefined, (ev) => {
+            if (my === reqId.current && ev.total && typeof ev.done === "number") {
+              setLoadProgress(Math.round(ev.done / ev.total * 100));
+            }
+          }, false);
+          const page = event.result as JobPage | undefined;
+          if (!page || !Array.isArray(page.items) || typeof page.total !== "number") {
+            throw new Error("Missing job results");
+          }
+          result = page;
+        } catch (e) {
+          if (my !== reqId.current) return;
+          // Compatibility fallback for a failed read stream, not a retry of the import.
+          // Authentication and authorization errors must not trigger another request.
+          if (e instanceof ApiError && (e.status === 401 || e.status === 403)) throw e;
+          setLoadProgress(undefined);
+          result = await readLegacy();
         }
-      }, false);
-      if (!event.result) throw new Error("Missing job results");
-      const result = event.result as JobPage;
+      }
       if (my === reqId.current) {
         setItems(result.items);
         setTotal(result.total);
@@ -158,7 +182,7 @@ export function FindJobsPage() {
   }, [loadSites]);
 
   useEffect(() => {
-    const t = setTimeout(load, 300);
+    const t = setTimeout(() => void load(), 300);
     return () => clearTimeout(t);
   }, [load]);
 
@@ -209,19 +233,25 @@ export function FindJobsPage() {
         if (site) {
           // Pressing a site button means "show me this site" too: filter the list to it.
           if (site === source) {
-            await Promise.all([load(), loadSites()]);
+            await Promise.all([load(true), loadSites()]);
           } else {
+            preferLegacyNextLoad.current = true;
             setSource(site);
             setPage(1);
             await loadSites();
           }
         } else {
           // A region import leaves the filters alone and just shows what came in.
-          await Promise.all([load(), loadSites()]);
+          await Promise.all([load(true), loadSites()]);
         }
       }
     } catch (e: any) {
       toast(e.message, "error");
+      // Some sources may have committed before a stream or later source failed.
+      // Re-read them without rerunning the import, while retaining the error toast.
+      if (!(e instanceof ApiError && (e.status === 401 || e.status === 403))) {
+        await Promise.all([load(true), loadSites()]);
+      }
     } finally {
       setImporting(null);
       setImportProgress(null);
@@ -589,7 +619,7 @@ export function FindJobsPage() {
       {error && items.length > 0 && (
         <p className="rounded-xl border border-red-500/25 bg-red-500/[0.05] p-3 text-sm text-red-700 dark:text-red-400">
           {t("{error} — showing the last results that loaded.", { error })}{" "}
-          <button className="font-semibold underline" onClick={load}>{t("Try again")}</button>
+          <button className="font-semibold underline" onClick={() => void load()}>{t("Try again")}</button>
         </p>
       )}
 
@@ -598,7 +628,7 @@ export function FindJobsPage() {
           {Array.from({ length: 6 }).map((_, i) => <JobCardSkeleton key={i} />)}
         </div></div>
       ) : error && items.length === 0 ? (
-        <ErrorState message={error} onRetry={load} />
+        <ErrorState message={error} onRetry={() => void load()} />
       ) : items.length === 0 ? (
         <EmptyState
           icon={SearchX}
